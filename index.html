@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <meta name="theme-color" content="#3d2c1e"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="小厨房"/>
+  <title>我们的小厨房</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#faf5ef;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+    #root{min-height:100vh}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel" data-presets="react">
+import { useState, useRef, useCallback } from "react";
+
+// ── i18n ─────────────────────────────────────────────
+const T = {
+  zh: {
+    kitchen:"我们的小厨房", menu:"菜单", order:"点单", week:"周计划",
+    history:"历史", stats:"统计", notes:"便签", random:"随机", settings:"设置",
+    today:"今日：", confirm:"确认今日菜单", cancel:"取消订单", cancelQ:"确定取消今日订单吗？",
+    yesCancel:"确认取消", noCancel:"继续保留", noOrders:"还没有记录",
+    noCart:"还没选菜，去菜单看看～", addDish:"添加菜品", addBtn:"＋ 添加菜品",
+    recipe:"食谱", edit:"编辑", save:"保存", delete:"删除菜品", deleteQ:"确定要删除这道菜吗？",
+    deleted:"已删除", photoRound:"📸 上传俯拍照片（自动裁圆形）",
+    changePhoto:"📸 换图", aiRecipe:"✨ AI 生成食谱", generating:"生成中…",
+    editRecipe:"✏️ 手动编辑", score:"打分：", ordered:"已点", remove:"移除",
+    shopList:"今日主要食材", filtered:"※ 已过滤调料",
+    weekPlan:"一周买一次菜，提前规划好！", weekShop:"本周购物清单",
+    allIngr:"道菜 · 一次买齐 · 已过滤调料", storeTip:"提示：相同食材可一次多买冰箱储存",
+    monthFav:"本月最爱", myStats:"我的", bfStats:"他的", allStats:"综合",
+    sortCount:"🔥 次数", sortRating:"⭐ 评分", noData:"还没有数据，先去点菜打分吧～",
+    note:"💬 备注", sendNote:"发送", noNotes:"写一句话给他/她吧",
+    random:"随机", randomBtn:"🎲 随机选今日菜单", shuffle:"换一换 🔀",
+    addNote:"今天想说什么…", join:"加入", myName:"我的名字", bfName:"他的名字",
+    kitchenTitle:"首页标题", myMsg:"我点餐弹窗", bfMsg:"他点餐弹窗",
+    lang:"语言 Language", bg:"主页背景图", bgChange:"更换背景", bgRemove:"移除背景",
+    saveSettings:"保存", settingsTitle:"自定义设置",
+    catEdit:"编辑分类", catName:"分类名称", dishName:"菜名 *", emoji:"Emoji",
+    desc:"简介", time:"时间", cal:"卡路里kcal/人", difficulty:"难度",
+    category:"分类", cancelBtn:"取消", confirmBtn:"确认添加",
+    waitGen:"等待食谱生成中…", reGen:"重新生成",
+    noRecipe:"暂无食谱，点下方按钮生成", doneSelect:"完成",
+    times:"次", monthly:"本月", notArranged:"还没安排～", selectDish:"选菜",
+    photoRecord:"📷 记录做菜照片", photoHistory:"做菜记录",
+    whoOrdered:"点的", rateToday:"给今天打分：",
+  },
+  en: {
+    kitchen:"Our Little Kitchen", menu:"Menu", order:"Order", week:"Week Plan",
+    history:"History", stats:"Stats", notes:"Notes", random:"Random", settings:"Settings",
+    today:"Today: ", confirm:"Confirm Today's Menu", cancel:"Cancel Order", cancelQ:"Cancel today's order?",
+    yesCancel:"Yes, Cancel", noCancel:"Keep It", noOrders:"No records yet",
+    noCart:"No dishes selected yet～", addDish:"Add Dish", addBtn:"＋ Add Dish",
+    recipe:"Recipe", edit:"Edit", save:"Save", delete:"Delete Dish", deleteQ:"Delete this dish?",
+    deleted:"Deleted", photoRound:"📸 Upload photo (auto circle crop)",
+    changePhoto:"📸 Change Photo", aiRecipe:"✨ AI Generate Recipe", generating:"Generating…",
+    editRecipe:"✏️ Edit Manually", score:"Rate: ", ordered:"Ordered", remove:"Remove",
+    shopList:"Today's Ingredients", filtered:"※ Seasonings filtered out",
+    weekPlan:"Plan ahead for weekly grocery run!", weekShop:"Weekly Shopping List",
+    allIngr:"dishes · buy all at once · seasonings excluded", storeTip:"Tip: Buy extra of same ingredients and refrigerate",
+    monthFav:"This Month's Fav", myStats:"Mine", bfStats:"His", allStats:"Combined",
+    sortCount:"🔥 Count", sortRating:"⭐ Rating", noData:"No data yet — go order and rate!",
+    note:"💬 Note", sendNote:"Send", noNotes:"Write something to him/her",
+    random:"Random", randomBtn:"🎲 Random Meal Picker", shuffle:"Shuffle 🔀",
+    addNote:"What's on your mind today…", join:"Add", myName:"My name", bfName:"His name",
+    kitchenTitle:"Home title", myMsg:"My order message", bfMsg:"His order message",
+    lang:"语言 Language", bg:"Home Background", bgChange:"Change BG", bgRemove:"Remove BG",
+    saveSettings:"Save", settingsTitle:"Customize Settings",
+    catEdit:"Edit Category", catName:"Category Name", dishName:"Dish Name *", emoji:"Emoji",
+    desc:"Description", time:"Time", cal:"Calories kcal/person", difficulty:"Difficulty",
+    category:"Category", cancelBtn:"Cancel", confirmBtn:"Add Dish",
+    waitGen:"Waiting for recipe…", reGen:"Regenerate",
+    noRecipe:"No recipe yet — click button below to generate", doneSelect:"Done",
+    times:"×", monthly:"This month", notArranged:"Not planned yet", selectDish:"Select",
+    photoRecord:"📷 Record cooking photo", photoHistory:"Cooking Photos",
+    whoOrdered:"ordered", rateToday:"Rate today's dishes:",
+  }
+};
+const t = (lang, key) => T[lang][key] || T["zh"][key] || key;
+
+// ── Seasonings filter ─────────────────────────────
+const SEASONINGS = ["生抽","老抽","盐","食用油","料酒","白糖","冰糖","淀粉","白胡椒","黑胡椒","香油","蚝油","豆瓣酱","甜面酱","泡打粉","花椒粉","橄榄油","芝麻油","香醋","白醋","蜂蜜","味精","鸡精","酱油","腐乳","红油","黄芥末","芝麻酱","迷迭香","蒜粉","胡椒","salt","oil","sugar","soy sauce","vinegar"];
+const isMain = ing => !SEASONINGS.some(k => ing.toLowerCase().includes(k.toLowerCase()));
+
+// ── Gradient colors ───────────────────────────────
+const DEFAULT_GRADS = { "荤菜":["#c0392b","#8B2500"],"素菜":["#27ae60","#145a32"],"汤羹":["#e67e22","#7D4700"],"主食":["#f39c12","#7D5900"],"小吃":["#8e44ad","#4A235A"],"健身餐":["#16a085","#0B5345"],"早餐":["#e74c3c","#7B241C"] };
+const grad = (cat, customGrads) => (customGrads||{})[cat] || DEFAULT_GRADS[cat] || ["#5d4037","#3E2723"];
+
+// ── Circle crop ───────────────────────────────────
+const OUTPUT_SIZE = 240;
+async function cropToPlate(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const S=OUTPUT_SIZE, PAD=12;
+      const out=document.createElement("canvas");
+      out.width=S+PAD*2; out.height=S+PAD*2;
+      const ctx=out.getContext("2d");
+      ctx.clearRect(0,0,out.width,out.height);
+      const cx=out.width/2, cy=out.height/2, r=S/2;
+      ctx.save(); ctx.shadowColor="rgba(100,80,60,0.22)"; ctx.shadowBlur=18; ctx.shadowOffsetY=4;
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill(); ctx.restore();
+      const side=Math.min(img.width,img.height), sx=(img.width-side)/2, sy=(img.height-side)/2;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.clip();
+      ctx.drawImage(img,sx,sy,side,side,cx-r,cy-r,r*2,r*2); ctx.restore();
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.strokeStyle="rgba(210,200,185,0.8)"; ctx.lineWidth=2; ctx.stroke();
+      resolve(out.toDataURL("image/png"));
+    };
+    img.src=dataUrl;
+  });
+}
+
+// ── Shopping list builder ─────────────────────────
+function buildShopList(dishes) {
+  const map={};
+  dishes.forEach(dish=>{
+    (dish.ingredients||[]).filter(isMain).forEach(ing=>{
+      const name=ing.replace(/\s*[\d.]+\s*(g|kg|ml|l|个|只|根|片|朵|把|罐|条|块|颗|束).*/i,"").replace(/少许|适量/,"").trim();
+      if(!name) return;
+      const qm=ing.match(/([\d.]+)\s*(g|kg|ml|l|个|只|根|片|朵|把|罐|条|块|颗|束)/i);
+      if(!map[name]) map[name]={name,total:0,unit:"",raws:[]};
+      if(qm){const num=parseFloat(qm[1]),unit=qm[2]; if(!map[name].unit)map[name].unit=unit; if(map[name].unit===unit)map[name].total+=num; else map[name].raws.push(qm[1]+qm[2]);}
+      else map[name].raws.push("少许");
+    });
+  });
+  return Object.values(map).map(v=>({name:v.name,amount:v.total>0?(v.total%1===0?v.total:v.total.toFixed(1))+v.unit:[...new Set(v.raws)].join("/")}));
+}
+
+// ── Menu data ─────────────────────────────────────
+const MENU = [
+  { id:1,category:"荤菜",emoji:"🥩",name:"红烧肉",cal:520,desc:"五花肉软烂入味，汤汁浓郁下饭",time:"60分钟",difficulty:"中等",tags:["下饭","经典"],
+    ingredients:["五花肉 400g","葱 2根","姜 5片","八角 2个","桂皮 1段","冰糖 20g"],
+    recipe:"🛒 食材（二人份）\n• 五花肉 400g\n• 葱 2根，姜 5片，八角 2个，桂皮 1段\n• 冰糖 20g，生抽 2勺，老抽 1勺，料酒 2勺\n\n👩‍🍳 详细步骤\n① 五花肉切3cm方块，冷水下锅，加料酒焯水2分钟，撇浮沫，捞出用温水洗净（不用冷水，冷水会让肉收缩变柴）。\n② 锅里放少量油，下冰糖，全程小火，耐心等它从固体变成液体再变成琥珀色——这就是糖色，是红烧肉颜色红亮的关键。颜色太浅不香，太深发苦，琥珀色是最佳时机，动作要快！\n③ 立刻下肉块大火翻炒，让每一块都裹上糖色，加葱姜、八角、桂皮翻炒出香气。\n④ 沿锅边烹入料酒，「滋啦」一声，继续翻炒30秒让酒气挥发。\n⑤ 加生抽老抽翻炒上色，加热水（一定是热水！）没过肉块约1cm，大火烧开转最小火，盖盖炖45分钟。\n⑥ 开盖转大火收汁，用铲子不停翻动防止糊底，汤汁变得浓稠透亮、能挂在肉上，出锅。\n\n💡 村驴老师独家Tips\n→ 【糖色是灵魂】炒糖色要全程小火，急火会糊。颜色比你想象的要深一点下肉，因为后面加了酱油颜色会变深。\n→ 【热水是秘密】一定加热水，加冷水会让猪肉骤然收缩变老变柴，这是很多人做失败的原因！\n→ 【腐乳增香】炖的时候加一小块南乳（腐乳），味道会多一层醇厚，这是村驴老师的独家秘方，试一次就上瘾。\n→ 【收汁要快】最后收汁保持大火，汤汁越来越亮，这个阶段不能离开锅，翻动要频繁。" },
+  { id:2,category:"荤菜",emoji:"🐟",name:"番茄鱼片",cal:280,desc:"酸甜开胃，鱼片嫩滑爽口",time:"25分钟",difficulty:"简单",tags:["快手","清爽"],
+    ingredients:["草鱼片 300g","番茄 2个","鸡蛋清 1个","葱 1根","姜 3片","蒜 3瓣"],
+    recipe:"🛒 食材（二人份）\n• 草鱼片 300g\n• 番茄 2个（约300g）\n• 鸡蛋清 1个，淀粉 1勺\n• 葱 1根，姜 3片，蒜 3瓣\n• 盐，白胡椒粉\n\n👩‍🍳 详细步骤\n① 鱼片用厨房纸吸干表面水分（这步很重要！），加蛋清、淀粉、少量盐、白胡椒粉，用手轻柔地抓匀，静置腌制10分钟。\n② 番茄顶部划十字，放入开水中烫30秒，捞出轻松剥皮（去皮后炒出沙更快），切成小块。\n③ 热锅下油，炒香蒜片，加番茄块，中大火翻炒，用铲子边炒边压，炒至番茄完全出汁出沙——这步需要3-4分钟，不能偷懒，这是汤底好喝的关键。\n④ 加热水约300ml，大火烧开，加盐调味，汤底应该是酸甜鲜美的。\n⑤ 调中火（不能大火！大火会让鱼片碎），将腌好的鱼片逐片轻放入锅，用筷子轻轻拨散。\n⑥ 鱼片变白（约1分钟），立刻关火，撒葱花，淋几滴香油。\n\n💡 村驴老师独家Tips\n→ 【吸干水分】鱼片下锅前一定要用厨房纸吸干，湿的鱼片腌不进去味道，而且下锅会溅油。\n→ 【蛋清是嫩滑密码】蛋清+淀粉的组合形成保护膜，让鱼片保持嫩滑，千万别跳过这步。\n→ 【中火下鱼】水开后一定调中火再下鱼，大火会让鱼片散碎，轻轻拨散即可，不要搅动。\n→ 【变色就关火】鱼片颜色一变白立刻关火，余温还会继续加热，过熟的鱼片口感变柴。" },
+  { id:3,category:"荤菜",emoji:"🍗",name:"可乐鸡翅",cal:380,desc:"甜咸适口，新手零失败",time:"30分钟",difficulty:"简单",tags:["新手","下饭"],
+    ingredients:["鸡翅中 8个","可乐 1罐330ml","姜 4片","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 鸡翅中 8个\n• 可乐 1罐（330ml，普通淡啤可乐最好）\n• 姜 4片，葱 1根\n• 生抽 2勺，老抽 半勺\n\n👩‍🍳 详细步骤\n① 鸡翅两面各划两刀到骨头，这样更容易入味，缩短烹饪时间。\n② 冷水下锅，加姜片，大火烧开后煮2分钟，撇去浮沫。捞出后用热水冲洗（不要用冷水，冷水会让鸡皮收缩变韧）。\n③ 热锅少量油，中火下鸡翅，不要动它！等底面金黄（约2分钟）再翻面，两面都煎至金黄上色。\n④ 鸡翅推到锅边，下姜片葱段，翻炒出香气。\n⑤ 倒入整罐可乐，加生抽、老抽，大火烧开后转中小火，盖盖焖15分钟。\n⑥ 开盖大火收汁，不停翻动鸡翅，汤汁越来越浓稠，完全裹住鸡翅，撒葱花出锅。\n\n💡 村驴老师独家Tips\n→ 【煎到金黄才有灵魂】鸡翅必须先煎到两面金黄才能加可乐，这一步产生的焦香味是整道菜的核心，省了这步就白做了。\n→ 【整罐倒入】可乐要整罐倒入，不要省，可乐中的糖分和焦糖在收汁阶段会产生漂亮的焦糖色。\n→ 【收汁不离锅】收汁阶段糖分容易糊底，要不停翻动，颜色越亮越好。\n→ 【甜度调节】如果觉得太甜，可以加一点点白醋平衡，效果很好。" },
+  { id:4,category:"荤菜",emoji:"🥚",name:"番茄炒蛋",cal:220,desc:"家常经典，永远不会出错",time:"10分钟",difficulty:"简单",tags:["快手","经典"],
+    ingredients:["鸡蛋 3个","番茄 2个","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 鸡蛋 3个\n• 番茄 2个（约300g，熟一点的更好炒）\n• 葱 1根，盐，白糖少许\n\n👩‍🍳 详细步骤\n① 鸡蛋打入碗中，加1/4茶匙盐，用筷子充分打散到起泡（打越匀炒出来越嫩）。番茄切成月牙块备用。\n② 锅烧热，加比平时多一倍的油（油少是炒蛋失败的第一大原因），油温要够热——滴一滴蛋液进去能立刻起泡才算热。\n③ 倒入全部蛋液，不要急着搅动！等边缘凝固，从边缘往中间推，推成大块，蛋液还有一点点湿润时立刻盛出——此时蛋还嫩，余温会让它刚好熟。\n④ 锅里留底油，下番茄块，加少量盐和白糖，中大火翻炒，用铲子压出汁，炒至大量红汁出来。\n⑤ 倒回鸡蛋块，翻炒均匀，尝味道调整盐，撒葱花出锅。\n\n💡 村驴老师独家Tips\n→ 【三多原则】油多、锅热、火大，这三点决定炒蛋是否嫩滑，缺一不可。\n→ 【半熟即盛出】蛋液还有点湿润就盛出，很多人觉得没熟不敢盛，但余温会让它达到完美状态，过熟的蛋又老又干。\n→ 【白糖提鲜】番茄加一点点白糖不是做甜的，是提鲜，能让整道菜的酸甜更有层次感。\n→ 【番茄要出汁】番茄一定要炒出大量红汁才加蛋，汤汁少了这道菜会很干。" },
+  { id:5,category:"荤菜",emoji:"🐟",name:"清蒸鲈鱼",cal:240,desc:"鲜嫩清甜，最保留本味",time:"20分钟",difficulty:"简单",tags:["清淡","健康"],
+    ingredients:["鲈鱼 1条约500g","葱 2根","姜 6片"],
+    recipe:"🛒 食材（二人份）\n• 鲈鱼 1条约500g（让超市处理好）\n• 葱 2根，姜 6片\n• 蒸鱼豉油 2勺，香油少许，食用油 2勺\n\n👩‍🍳 详细步骤\n① 鲈鱼回家后用厨房纸里外擦干，鱼背两面各划3刀到骨头（让蒸汽更均匀进入），鱼肚里塞入姜片去腥。\n② 取一个能放入锅的盘子，用两双筷子架在盘子上，把鱼放在筷子上——这样四面受热均匀，底部不会积水变腥。\n③ 鱼身上铺一半葱丝和姜丝。\n④ 水一定要烧开再放鱼（水开才蒸，鱼肉遇热迅速收紧才嫩），大火蒸8分钟（500g的鱼，超过了就老了），时间到立刻取出。\n⑤ 把盘子里蒸出来的水全部倒掉——这些水是腥味的来源！把鱼上的葱姜也扔掉。\n⑥ 重新在鱼身上铺新鲜葱丝，淋上蒸鱼豉油。\n⑦ 锅里烧热2勺油，油冒烟时立刻浇在葱丝上，「滋啦」激出香气，最后滴几滴香油。\n\n💡 村驴老师独家Tips\n→ 【水开才下锅】这是清蒸鱼最关键的一步，冷水下锅鱼肉会随着温度缓慢升高变老，水开下锅鱼肉迅速收紧才嫩。\n→ 【腥水一定倒掉】蒸出来的盘底水和腥气全在里面，这步一定不能省，否则腥味全回来了。\n→ 【热油激香】最后浇的油一定要足够热，看到油面开始冒烟才浇，「滋啦」那一声是香气爆发的关键，油不够热就白费了。\n→ 【蒸鱼豉油不能炒】蒸鱼豉油要在最后淋上去，不能放进去一起蒸，蒸过会发苦。" },
+  { id:6,category:"荤菜",emoji:"🍗",name:"口水鸡",cal:350,desc:"麻辣鲜香，冷热皆宜",time:"40分钟",difficulty:"中等",tags:["川味","麻辣"],
+    ingredients:["鸡腿 2个","花椒 1勺","干辣椒 5个","蒜 4瓣","葱 1根","姜 3片","熟芝麻"],
+    recipe:"🛒 食材（二人份）\n• 鸡腿 2个\n• 花椒 1勺，干辣椒 5个\n• 蒜 4瓣，葱 1根，姜 3片，熟芝麻\n• 生抽 2勺，香醋 1勺，芝麻酱 1勺，红油 2勺\n\n👩‍🍳 详细步骤\n① 鸡腿冷水下锅，加姜片、葱段、料酒，大火烧开后转中小火煮15分钟，用筷子戳最厚的部位没有血水流出即熟。\n② 捞出后立刻放入事先准备好的冰水（加冰块效果最好），浸泡10分钟——这是让鸡皮Q弹紧实的关键！\n③ 从冰水捞出，控干水分，鸡腿剁成2-3cm的块，摆盘。\n④ 芝麻酱用2勺凉开水提前澥开，边加水边搅至顺滑，然后加生抽、香醋、蒜末（细末）、少量鸡汤（煮鸡的汤）、红油搅匀，尝一下味道，咸酸辣都要有。\n⑤ 将调好的酱汁均匀淋在鸡块上。\n⑥ 最后撒花椒碎（花椒干锅炒香再碾碎）、干辣椒碎、葱花、熟芝麻，如果喜欢更辣再淋一勺红油。\n\n💡 村驴老师独家Tips\n→ 【冰水浴是核心】鸡腿煮好立刻冰水，鸡皮经过热胀冷缩变得Q弹紧实，和没有冰水的鸡腿口感差了不是一点点，这步千万不要跳过！\n→ 【芝麻酱要澥开】芝麻酱必须提前用凉开水调开到顺滑，直接倒上去会结块不均匀。澥开的比例大概是1份酱:1.5份水。\n→ 【鸡汤调酱汁】用煮鸡的汤来调酱汁，鲜味会更深邃，比用清水好太多了。\n→ 【花椒要现磨】花椒干锅炒香后再碾碎，香气比直接用花椒粉多了好几倍。" },
+  { id:7,category:"荤菜",emoji:"🥩",name:"水煮牛肉",cal:420,desc:"嫩滑牛肉泡红油，超下饭",time:"30分钟",difficulty:"中等",tags:["川味","麻辣"],
+    ingredients:["牛肉 300g","郫县豆瓣酱 2勺","干辣椒 5个","花椒 1勺","生菜或豆芽 200g","蒜 4瓣","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 牛里脊 300g（切薄片，约3mm）\n• 郫县豆瓣酱 2勺，干辣椒 5个，花椒 1勺\n• 生菜或豆芽 200g（垫底用）\n• 蒜 4瓣，葱 1根\n• 生抽 1勺，淀粉 1勺，小苏打少许\n\n👩‍🍳 详细步骤\n① 牛肉逆纹切薄片（约3mm），加生抽1勺、淀粉1勺、食用油1勺、一小撮小苏打（软化肉质的秘密武器！），用手抓匀，腌15分钟。\n② 生菜/豆芽加盐水焯30秒，捞出铺在大碗底部。\n③ 热锅下比平时多的油，小火炒郫县豆瓣酱，慢慢炒出红油（约2分钟），加蒜末继续炒香。\n④ 加入热水约400ml，大火烧开，加盐调味，汤底应该红亮鲜香。\n⑤ 调中火，将腌好的牛肉片逐片放入，用筷子轻轻拨散，颜色变色（约30-40秒）立刻捞出，盖在蔬菜上。\n⑥ 在牛肉上撒大量蒜末、干辣椒碎、花椒。另起锅烧热3勺油到冒烟，直接浇在上面，「滋啦」大声激香，撒葱花。\n\n💡 村驴老师独家Tips\n→ 【小苏打是嫩度秘诀】腌牛肉加小苏打能让牛肉嫩度直接上一个台阶，一小撮即可，不要多，多了有碱味。\n→ 【豆瓣酱慢炒】豆瓣酱一定要小火慢炒出红油，急火炒出来红油少，香气也差很多。\n→ 【牛肉变色就捞】牛肉下锅变色立刻捞出，宁可嫩一点，过熟的牛肉嚼不动，用汤底里的热量继续浸熟。\n→ 【最后的热油最关键】激香的油要够热到冒烟，浇下去的「滋啦」声越响，香气爆发越充分，这一步是整道菜的灵魂。" },
+  { id:8,category:"荤菜",emoji:"🦐",name:"蒜蓉粉丝蒸虾",cal:290,desc:"粉丝吸饱汤汁，比虾还好吃",time:"20分钟",difficulty:"简单",tags:["鲜美","快手"],
+    ingredients:["基围虾 12只约300g","粉丝 1把50g","蒜 6瓣"],
+    recipe:"🛒 食材（二人份）\n• 基围虾 12只约300g\n• 粉丝 1把约50g（龙口粉丝最好）\n• 蒜 6瓣\n• 生抽 2勺，蒸鱼豉油 1勺\n\n👩‍🍳 详细步骤\n① 粉丝用温水泡20分钟至软，捞出铺在盘底，尽量铺平均匀。\n② 虾剪去须和尖角，用剪刀从背部剪开，用牙签或竹签挑出虾线，摆在粉丝上（虾背朝上摆得好看）。\n③ 蒜切成极细的蒜末，分成等量两份。\n④ 锅里放3勺食用油，冷油下一半蒜末，小火慢慢加热，炸至金黄飘香（约2分钟，全程小火！），加生抽调成蒜油汁，趁热均匀淋在虾和粉丝上。\n⑤ 另一半生蒜末直接撒在虾上（生蒜和熟蒜混合，产生双重香气层次）。\n⑥ 水烧开后放入盘子，大火蒸7-8分钟。出锅后再淋一圈蒸鱼豉油，撒葱花。\n\n💡 村驴老师独家Tips\n→ 【生熟蒜末各半】这是这道菜最大的秘诀！熟蒜末香气浓郁醇厚，生蒜末辛辣鲜爽，两种混合产生的层次感是普通做法不可企及的。\n→ 【粉丝是精华】粉丝铺底会吸满所有的蒜油和虾汁，有时候比虾还好吃，一定不要省。\n→ 【蒸鱼豉油最后淋】出锅后才淋蒸鱼豉油，不能放进去一起蒸，蒸过会发苦变涩。\n→ 【全程小火炸蒜】炸蒜油一定全程小火，稍微不注意大火就会让蒜末变焦变苦。" },
+  { id:9,category:"荤菜",emoji:"🍗",name:"黄焖鸡米饭",cal:460,desc:"鸡肉软烂，汤汁拌饭一绝",time:"45分钟",difficulty:"简单",tags:["下饭","暖胃"],
+    ingredients:["鸡腿肉 400g","干香菇 6朵","青椒 1个","葱 1根","姜 3片","蒜 4瓣","冰糖 5颗"],
+    recipe:"🛒 食材（二人份）\n• 鸡腿肉 400g（切块）\n• 干香菇 6朵（提前泡发，泡菇水留着！）\n• 青椒 1个，葱 1根，姜 3片，蒜 4瓣\n• 冰糖 5颗，生抽 2勺，老抽 2勺，蚝油 1勺\n\n👩‍🍳 详细步骤\n① 鸡腿肉切块，冷水焯水，撇去浮沫，捞出备用。干香菇提前2小时泡发，泡菇的水不要倒掉！\n② 热锅下油，放冰糖小火炒至融化变成焦糖色，下鸡块翻炒上色。\n③ 加葱段、姜片、蒜粒，倒入生抽、老抽、蚝油翻炒均匀。\n④ 加入泡发的香菇，倒入泡菇水（这是天然味精！），大火烧开转小火焖25分钟。\n⑤ 最后5分钟加青椒块，大火收汁至汤汁浓稠。\n\n💡 村驴老师独家Tips\n→ 【泡菇水是精华】泡香菇的水含有大量鲜味物质，比任何高汤都鲜，一定要留着加进去，绝对不能倒掉！\n→ 【青椒最后放】青椒最后5分钟才放，保留脆感和绿色，早放了就软烂变黄失去意义。\n→ 【冰糖代替白糖】冰糖炒出的焦糖色更漂亮透亮，味道也更醇和，不要用白糖代替。\n→ 【汤汁要留一些】不要收太干，留一些浓稠的汤汁拌饭是整道菜的精髓。" },
+  { id:10,category:"荤菜",emoji:"🥩",name:"回锅肉",cal:520,desc:"肥而不腻，蒜苗出镬气",time:"25分钟",difficulty:"中等",tags:["川味","下饭"],
+    ingredients:["五花肉 250g煮熟","蒜苗 3根","郫县豆瓣酱 1.5勺"],
+    recipe:"🛒 食材（二人份）\n• 五花肉 250g（提前煮熟，冷却后冷藏更好切）\n• 蒜苗 3根（葱白切斜片，蒜绿切段）\n• 郫县豆瓣酱 1.5勺，甜面酱 半勺\n• 生抽 1勺，白糖少许\n\n👩‍🍳 详细步骤\n① 五花肉提前煮熟：冷水下锅，加姜葱料酒，煮至用筷子能穿透，取出冷却（最好冷藏1小时），切约3mm薄片。\n② 热锅不放油（靠猪肉自身的油脂），下肉片中火煸炒，耐心等待猪油慢慢逼出来，肉片边缘开始微卷变得透明——这个过程大概需要3-4分钟，不能急。\n③ 肉片微卷盛出，锅里留下逼出的猪油。\n④ 下剁碎的郫县豆瓣酱，小火炒至出红油（颜色变深），加甜面酱炒香。\n⑤ 加生抽、少量白糖，下肉片翻炒均匀上色。\n⑥ 下蒜苗（葱白先放，炒30秒再放蒜绿），大火翻炒20秒断生，出锅。\n\n💡 村驴老师独家Tips\n→ 【煸出油脂是关键】回锅肉好不好吃在于这步，猪油逼出来后肉才变得肥而不腻，很多人跳过这步直接加酱料，结果就是油腻腻的。\n→ 【冷肉好切片】肉一定要完全冷却甚至冷藏后再切，热的肉软，切出来厚薄不均，冷的肉结实，能切出漂亮均匀的薄片。\n→ 【蒜苗分两次下】葱白比蒜绿耐热，葱白先下炒30秒，再放蒜绿，这样两部分都能达到最佳口感。\n→ 【20秒出锅】蒜苗下锅到出锅总共不超过20秒，炒蔫了就失败了，要的是那一口脆劲。" },
+  { id:11,category:"素菜",emoji:"🥦",name:"蒜蓉西兰花",cal:120,desc:"清脆爽口，蒜香四溢",time:"10分钟",difficulty:"简单",tags:["健康","快手"],
+    ingredients:["西兰花 1个约350g","蒜 4瓣"],
+    recipe:"🛒 食材（二人份）\n• 西兰花 1个约350g\n• 蒜 4瓣，蚝油 1勺\n\n👩‍🍳 详细步骤\n① 西兰花掰成小朵，放入盐水中浸泡10分钟（杀菌去虫），然后冲洗干净，控干水分。\n② 烧一锅水，加1茶匙盐和几滴食用油，水开后放入西兰花，焯烫1分30秒，捞出立刻放入冷水中降温。冷水能锁住翠绿的颜色和脆嫩的口感。\n③ 蒜切成细末，分成两份（一份炒，一份最后撒）。\n④ 热锅下油，一半蒜末小火炒香（不要炒焦），下西兰花大火快炒30秒，加蚝油和少量盐翻匀。\n⑤ 出锅前撒上另一半生蒜末，翻拌均匀立刻出锅。\n\n💡 村驴老师独家Tips\n→ 【焯水两个秘诀】加盐让西兰花入底味，加几滴油让西兰花颜色翠绿不变黄，缺一不可。\n→ 【冰水锁脆】焯好的西兰花立刻过冷水，热胀冷缩让细胞结构更紧实，口感更脆爽，放着变温的话就软了。\n→ 【生熟蒜末各半】这个技巧在所有蒜蓉料理里都适用，熟蒜香气浓郁，生蒜辛辣鲜爽，两种叠加远超单一的效果。\n→ 【大火快炒】西兰花焯水后只需大火快炒30秒，就是要那一口脆，炒久了就软烂不好吃了。" },
+  { id:12,category:"素菜",emoji:"🍆",name:"鱼香茄子",cal:280,desc:"入口即化，咸鲜微辣",time:"20分钟",difficulty:"中等",tags:["下饭","川味"],
+    ingredients:["长茄子 2根约400g","蒜 4瓣","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 长茄子 2根约400g\n• 蒜 4瓣，葱 1根\n• 郫县豆瓣酱 1.5勺，生抽 1勺，白醋 1勺，白糖 1勺，淀粉半勺\n\n👩‍🍳 详细步骤\n① 茄子切滚刀块，加1茶匙盐抓匀，腌10分钟，然后用手挤出水分——这一步能让茄子减少大量吸油，少油还更容易软烂入味。\n② 调鱼香汁：生抽+白醋+白糖+少量盐+淀粉+2勺水搅匀，尝一口，要酸甜咸鲜都有，醋和糖的比例是1:1。\n③ 锅里放稍多的油烧热，下茄子煸炒，边炒边压，直到茄子完全变软变透明——这需要耐心，大概需要5分钟，未炒透的茄子生涩不好吃。\n④ 茄子软透后盛出，锅里留少量油，下蒜末炒香，加郫县豆瓣酱小火炒出红油。\n⑤ 下茄子翻炒均匀，倒入调好的鱼香汁，大火翻炒至汤汁收稠挂在茄子上，撒葱花出锅。\n\n💡 村驴老师独家Tips\n→ 【盐腌挤水是精髓】这步能减少茄子70%的吸油量，做出来的茄子清爽不腻，还能让茄子更快入味软烂，是所有茄子料理的通用技巧。\n→ 【炒到完全透明】茄子一定要炒到完全变软变透明，没有完全炒熟的茄子口感像海绵，很难吃，宁可多炒一会儿。\n→ 【鱼香汁比例】醋和糖必须1:1，先把汁调好尝味道再下锅，咸酸甜平衡才是鱼香味的真谛。\n→ 【没有鱼的鱼香】很多人以为鱼香茄子里有鱼，其实没有！「鱼香」是四川传统的调味技法，用泡辣椒（或豆瓣酱）+葱姜蒜+醋+糖调出来的一种复合香味。" },
+  { id:13,category:"素菜",emoji:"🫘",name:"麻婆豆腐",cal:260,desc:"麻辣烫嫩，豆腐吸满红油",time:"20分钟",difficulty:"简单",tags:["麻辣","下饭"],
+    ingredients:["嫩豆腐 1盒约400g","猪肉末 80g","蒜 3瓣","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 嫩豆腐 1盒约400g\n• 猪肉末 80g，蒜 3瓣，葱 1根\n• 郫县豆瓣酱 2勺，花椒粉 半勺，淀粉 1勺\n\n👩‍🍳 详细步骤\n① 豆腐切成2cm方块，加入加了盐的水中，水烧开后焯1分钟，轻轻捞出控水备用——焯水能让豆腐更结实不容易碎，同时去除豆腥味。\n② 热锅下油，下猪肉末中火炒至变色散开，加少量生抽炒香，盛出备用。\n③ 同锅留底油，下剁碎的郫县豆瓣酱，小火炒2分钟至出红油（炒出红油是麻婆豆腐颜色红亮的关键），加蒜末炒香。\n④ 加热水约200ml，烧开后调味，放入豆腐，轻轻推动让豆腐浸入汤中，中火烧3分钟入味（不要翻炒，用推的！推炒才不会碎）。\n⑤ 放回肉末，淀粉水分2-3次淋入，每次少量，推匀再加，直到汤汁浓稠裹住豆腐。\n⑥ 撒花椒粉和葱花，淋少许红油。\n\n💡 村驴老师独家Tips\n→ 【豆腐焯水必做】焯水后豆腐更结实不碎，还能去掉豆腥味，嫩豆腐尤其需要这步。\n→ 【推不要翻】豆腐入锅后用铲子轻推，不要翻炒，推炒的豆腐完整漂亮，翻炒的豆腐碎成豆腐渣。\n→ 【分次勾芡】淀粉水分2-3次加入，每次少量推匀，一次全倒容易结块，汤汁包裹不均匀。\n→ 【花椒粉最后撒】花椒粉最后才撒，香气最足，早放了香气会随加热挥发。" },
+  { id:14,category:"素菜",emoji:"🥒",name:"拍黄瓜",cal:80,desc:"清凉解暑，蒜香十足",time:"5分钟",difficulty:"简单",tags:["凉菜","开胃"],
+    ingredients:["黄瓜 2根","蒜 4瓣","小米辣 1个","熟芝麻"],
+    recipe:"🛒 食材（二人份）\n• 黄瓜 2根\n• 蒜 4瓣，小米辣 1个，熟芝麻\n• 生抽 1勺，香醋 1勺，芝麻油少许，白糖少许\n\n👩‍🍳 详细步骤\n① 黄瓜洗净，放在砧板上，用刀的侧面（宽面）用力拍打黄瓜，让它裂开但不完全断，然后用斜刀切成4-5cm的小段。\n② 切好的黄瓜加1/2茶匙盐拌匀，静置5分钟，让黄瓜腌出水，然后将腌出来的水全部倒掉（这步很重要，倒掉水后酱汁才不会被稀释）。\n③ 加蒜末（切细一点）、小米辣圈（根据口味）。\n④ 调酱汁：生抽+香醋+芝麻油+白糖，搅匀后淋在黄瓜上。\n⑤ 撒熟芝麻，用筷子拌匀，立刻上桌（放久了出水影响口感）。\n\n💡 村驴老师独家Tips\n→ 【拍裂不切整】拍裂的黄瓜截面粗糙，比切整的黄瓜更容易吸收酱汁入味，同时口感也更脆爽。\n→ 【倒掉腌水必做】腌出来的水一定要倒掉，否则酱汁会被大量稀释，味道寡淡，这是很多人做拍黄瓜不入味的原因。\n→ 【现拌现吃】拍黄瓜不适合提前做，放久了黄瓜会继续出水，口感变软，酱汁变淡，现拌现吃才是最佳状态。\n→ 【糖的作用】加一点点白糖不是做甜的，是提鲜和平衡酸味，整体层次感会更丰富。" },
+  { id:15,category:"汤羹",emoji:"🍲",name:"西红柿蛋汤",cal:150,desc:"暖胃开胃，简单好喝",time:"15分钟",difficulty:"简单",tags:["暖胃","快手"],
+    ingredients:["番茄 2个","鸡蛋 2个","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 番茄 2个（用熟透的，更容易炒出汁）\n• 鸡蛋 2个，葱 1根\n• 盐，香油少许，白胡椒粉\n\n👩‍🍳 详细步骤\n① 番茄切成小块（不用太规整），鸡蛋打散，葱切葱花。\n② 热锅下油，番茄块下锅，中大火翻炒，用铲子边炒边压，炒至番茄完全出汁出沙（约2分钟），汤底要红亮。\n③ 加入600ml开水（开水不是冷水，直接烧开省时间），大火烧开。\n④ 加盐和白胡椒粉调味，尝一下汤底，应该是酸甜鲜美的。\n⑤ 保持汤微微沸腾的状态，将打散的蛋液从高处细细地淋入，边淋边用筷子在锅里轻轻划圈，这样蛋花才细腻漂亮。\n⑥ 关火，撒葱花，滴几滴香油。\n\n💡 村驴老师独家Tips\n→ 【番茄要熟透】要选表面有一点点软的熟透番茄，生番茄很难炒出沙，汤底会偏酸涩。\n→ 【炒出沙才够香】番茄一定炒到果肉完全融入油脂形成「番茄沙」，汤底才够酸甜浓郁，直接加水煮的汤寡淡很多。\n→ 【蛋液从高处淋入】举高一点让蛋液细流而下，同时筷子划圈，蛋花才蓬松细腻，高度越高蛋花越细。\n→ 【微沸再淋蛋】汤要保持微微沸腾（而不是剧烈翻滚），剧烈翻滚会把蛋液搅碎，变成蛋屑而不是蛋花。" },
+  { id:16,category:"汤羹",emoji:"🍵",name:"冬瓜排骨汤",cal:280,desc:"清甜解腻，养生好汤",time:"70分钟",difficulty:"简单",tags:["清淡","养生"],
+    ingredients:["排骨 300g","冬瓜 300g","姜 4片","葱 1根","枸杞 少许"],
+    recipe:"🛒 食材（二人份）\n• 排骨 300g\n• 冬瓜 300g，姜 4片，葱 1根\n• 枸杞少许，盐，白胡椒粉\n\n👩‍🍳 详细步骤\n① 排骨冷水下锅（一定是冷水！），加2片姜，大火烧开后焯水2分钟，撇去所有浮沫，捞出用温水冲洗干净。\n② 洗净的排骨放入砂锅（砂锅炖出来汤更鲜甜），加冷水约1000ml，加剩余姜片和葱段，大火烧开。\n③ 烧开后转小火，保持汤面微微冒泡的状态，慢炖40分钟，汤色逐渐变白变浓。\n④ 冬瓜去皮去瓤切成3cm块，放入砂锅，继续炖15分钟至冬瓜软烂（用筷子能轻松穿透）。\n⑤ 加盐和白胡椒粉调味，撒枸杞再煮2分钟，出锅。\n\n💡 村驴老师独家Tips\n→ 【全程冷水下锅】排骨必须冷水下锅焯水，热水下锅蛋白质迅速凝固，血水腥气全锁在里面出不来。冷水随着温度慢慢升高，杂质和腥气才能充分析出。\n→ 【中途不加冷水】汤炖开后不要中途加冷水，温度骤降会让汤变浑浊，也会影响鲜味。如果水不够，只能加热水。\n→ 【砂锅效果最佳】砂锅导热均匀，保温性好，炖出来的汤清甜鲜美，比普通锅强很多。\n→ 【冬瓜最后放】冬瓜很快就熟，最后15分钟放，太早放会煮烂变稀，失去那口软糯的口感。" },
+  { id:17,category:"汤羹",emoji:"🍲",name:"酸辣汤",cal:180,desc:"酸辣开胃，驱寒暖身",time:"20分钟",difficulty:"简单",tags:["开胃","暖身"],
+    ingredients:["嫩豆腐 半盒","木耳 5朵泡发","鸡蛋 1个","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 嫩豆腐 半盒（约200g）\n• 木耳 5朵（提前泡发切丝），鸡蛋 1个\n• 葱 1根\n• 香醋 3勺，白胡椒粉 1勺，淀粉 1勺，香油\n\n👩‍🍳 详细步骤\n① 豆腐切丝，木耳泡发后切细丝，鸡蛋打散，葱切葱花。\n② 锅里加入500ml高汤（或清水+鸡精），大火烧开，下豆腐丝和木耳丝，煮3分钟。\n③ 加生抽、白胡椒粉、盐调味（白胡椒粉要大胆放，这是酸辣汤辣味的来源，不是辣椒！）。\n④ 淀粉加2倍的水调匀，慢慢淋入汤中，边淋边搅，直到汤变得稠滑（浓稠程度根据喜好调整）。\n⑤ 蛋液从高处细细淋入，划出蛋花，关火。\n⑥ 关火后加香醋（一定关火再加！开锅加醋酸气会挥发变淡），淋香油，撒葱花。\n\n💡 村驴老师独家Tips\n→ 【白胡椒粉是辣味来源】酸辣汤的辣不来自辣椒，来自白胡椒粉，要大胆放，放少了辣味不足，这是很多人做出来不够味的原因。\n→ 【醋关火后才加】开锅时加醋，香醋里的酸气会随蒸汽大量挥发，酸味大打折扣，关火后加，酸味最浓最香。\n→ 【分次勾芡】淀粉水分次慢慢加，每次推匀，汤汁稠度容易控制，一次全倒容易结块。\n→ 【高汤提鲜】如果有高汤最好，没有高汤的话加一点鸡精，清水做出来鲜味差很多。" },
+  { id:18,category:"主食",emoji:"🍚",name:"扬州炒饭",cal:460,desc:"粒粒分明，配料丰富",time:"15分钟",difficulty:"简单",tags:["主食","快手"],
+    ingredients:["隔夜米饭 2碗","鸡蛋 2个","火腿肠 1根","虾仁 50g","青豆 30g","玉米粒 30g","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 隔夜米饭 2碗（必须是隔夜的！）\n• 鸡蛋 2个，火腿肠 1根，虾仁 50g\n• 青豆 30g，玉米粒 30g，葱 1根\n• 盐，生抽少许\n\n👩‍🍳 详细步骤\n① 鸡蛋打散备用，火腿肠切小丁，隔夜米饭用手用力抓散，把所有结块的地方抓开（这步很重要，结块的饭炒不散）。\n② 热锅多放油，油温要够热，倒入蛋液，蛋液边缘开始凝固时，用铲子从边缘往中间推，推成大块，蛋液还有点湿润时停手盛出（不要全熟，湿润的蛋加进饭里更香）。\n③ 同锅下隔夜米饭，大火翻炒，用铲子边压边炒，把每一粒饭都分散开，让每粒米都能接触到锅底——这就是「爆锅」的过程，要大火快炒。\n④ 加入火腿丁、虾仁、青豆、玉米粒，继续翻炒，虾仁变红即熟。\n⑤ 倒回鸡蛋块，沿锅边淋少量生抽（少量！增香用的），加盐调味，撒葱花，出锅。\n\n💡 村驴老师独家Tips\n→ 【隔夜饭是唯一选择】新鲜米饭水分太多，炒出来会结成一团糊锅，隔夜饭水分减少，才能炒出粒粒分明的效果，这是炒饭的铁律。\n→ 【鸡蛋不要全熟】蛋液推出来还有点湿润就盛出，加进饭里后湿润的蛋液会包裹每粒米，炒出来的饭香气更足，颜色也更均匀漂亮。\n→ 【沿锅边淋生抽】生抽不要直接淋在饭上，沿锅边淋，让它在高温下「炝」出香气，整体风味提升一个档次。\n→ 【大火快炒到底】炒饭全程大火，锅要足够热，这样才有那种「镬气」，家里炒不出镬气的原因通常是火太小。" },
+  { id:19,category:"主食",emoji:"🍜",name:"番茄鸡蛋面",cal:380,desc:"汤头鲜美，十分钟搞定",time:"15分钟",difficulty:"简单",tags:["快手","主食"],
+    ingredients:["面条 200g","番茄 2个","鸡蛋 2个","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 面条 200g（细面、宽面均可）\n• 番茄 2个，鸡蛋 2个，葱 1根\n• 盐，生抽，香油\n\n👩‍🍳 详细步骤\n① 番茄切块，鸡蛋打散。\n② 热锅下油，炒鸡蛋至半熟（还有点湿润）盛出备用。\n③ 同锅炒番茄，大火翻炒压出汁，炒至番茄出沙，加600ml热水大火烧开。\n④ 调味：加盐、生抽，尝一下汤底，鲜甜适口。\n⑤ 下面条，用筷子拨散，煮至喜欢的软硬度（约3-4分钟，根据面条粗细调整）。\n⑥ 放回鸡蛋，再煮30秒，撒葱花，淋香油出锅。\n\n💡 村驴老师独家Tips\n→ 【番茄炒出沙是关键】番茄一定要炒到完全出沙，汤底才酸甜浓郁，直接加水煮的汤偏寡淡。\n→ 【鸡蛋半熟盛出】和番茄炒蛋一样，鸡蛋半熟盛出，最后再放回去，口感更嫩，也不会因为煮面条的时间而变老。\n→ 【加热水不加冷水】番茄炒好后加热水，省去重新烧开的时间，而且汤底更清亮。\n→ 【白胡椒提鲜】撒一点白胡椒粉，整碗面的鲜味会提升一个档次，试试看。" },
+  { id:20,category:"主食",emoji:"🫔",name:"葱油拌面",cal:380,desc:"简单到极致的鲜美",time:"15分钟",difficulty:"简单",tags:["快手","主食"],
+    ingredients:["细面条 200g","小葱 6根"],
+    recipe:"🛒 食材（二人份）\n• 细面条 200g（细面效果最好）\n• 小葱 6根（葱白和葱绿分开处理）\n• 生抽 3勺，老抽 半勺，白糖 1勺，食用油 60ml\n\n👩‍🍳 详细步骤\n① 小葱切段，葱白和葱绿分开。锅里放60ml食用油，冷油下葱白段。\n② 全程小火，慢慢加热，等待葱白从白色变成微黄，再变成金黄焦香（约5-6分钟）——这个过程急不得，小火慢炸才能把葱香充分融入油里。\n③ 下葱绿段，再炸30秒，颜色变深立刻关火，捞出所有葱段（葱段扔掉，保留葱油）。\n④ 趁热向葱油中加入生抽、老抽、白糖，用余温将糖融化，搅匀调成酱汁。\n⑤ 面条煮好，捞出后立刻放入冷水中过一遍（过冷水让面条弹牙，防止粘连），控干水分。\n⑥ 将全部葱油酱汁倒入面条中，充分拌匀，让每根面条都裹上酱汁。\n\n💡 村驴老师独家Tips\n→ 【小火慢炸葱油】葱油的质量决定这道面的成败，全程小火，慢慢炸，急火会让葱焦苦，香气也无法充分融入油里。\n→ 【面条过冷水】面条煮好后过一遍冷水是弹牙的关键，没有过冷水的面条又软又粘，冷水让面条表面收紧，口感完全不同。\n→ 【糖不能少】白糖在这里不是增甜，是提鲜和平衡咸味，去掉白糖整个酱汁会显得单薄。\n→ 【葱油可以多做】一次炸多点葱油放冰箱，可以用一周，随时拌面、拌饭、拌菜，万能酱汁。" },
+  { id:21,category:"小吃",emoji:"🧆",name:"脆皮炸鸡",cal:550,desc:"外酥里嫩，秘制腌料",time:"40分钟",difficulty:"中等",tags:["解馋","炸物"],
+    ingredients:["鸡腿肉 2块去骨","低筋面粉 3勺","鸡蛋 1个"],
+    recipe:"🛒 食材（二人份）\n• 鸡腿肉 2块（去骨，切大块）\n• 低筋面粉 3勺，淀粉 2勺，泡打粉 半勺\n• 鸡蛋 1个，冰水适量\n• 生抽 2勺，黑胡椒，蒜粉，盐\n\n👩‍🍳 详细步骤\n① 鸡腿肉切成大块，加生抽、黑胡椒、蒜粉、少量盐抓匀，腌30分钟（越久越入味）。\n② 调脆皮糊：低筋面粉+淀粉+泡打粉+鸡蛋+冰水，搅至顺滑无颗粒（冰水是脆的秘诀！）。糊的稠度：提起筷子慢慢滴落为佳。\n③ 腌好的鸡肉均匀裹上脆皮糊，确保每个角落都覆盖。\n④ 油温6成热（约180度，下一块面糊能浮起来），下鸡块中火炸5分钟至定型，捞出。\n⑤ 油温升至8成热（约210度），复炸1分钟至金黄酥脆，控油出锅。\n\n💡 村驴老师独家Tips\n→ 【冰水是脆的核心】面糊一定用冰水调，甚至可以在水里加冰块，低温能让面糊更粘稠，炸出来的外衣更厚更脆，这是餐厅级脆皮的秘密。\n→ 【两次油炸缺一不可】第一次中温炸熟，第二次高温逼出多余油脂让外皮变酥脆，省掉任何一次效果都大打折扣。\n→ 【复炸时间很短】复炸只需1分钟，时间到立刻捞出，不要炸太久，外皮会从金黄变成焦黑。\n→ 【腌料下猛料】鸡肉腌料可以根据口味添加，五香粉、咖喱粉、辣椒粉都可以，大胆一点，腌透了才有味道。" },
+  { id:22,category:"小吃",emoji:"🍮",name:"蒸蛋羹",cal:160,desc:"嫩如豆腐，入口即化",time:"20分钟",difficulty:"简单",tags:["软嫩","养胃"],
+    ingredients:["鸡蛋 3个","温水 300ml","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 鸡蛋 3个\n• 温水 300ml（蛋液的1.5倍，40度左右）\n• 盐少许，生抽，香油，葱 1根\n\n👩‍🍳 详细步骤\n① 鸡蛋打入碗中，加少量盐，用筷子轻轻打散（不要起泡！轻柔打散，尽量少产生气泡）。\n② 加入40度左右的温水（用手腕内侧感受，微温不烫），搅匀（温水不会让蛋液凝固，热水会让蛋液变成蛋花）。\n③ 用细筛网过滤蛋液——这一步是关键！过滤掉气泡和没有打散的蛋黄蛋白，蒸出来才光滑无蜂窝。\n④ 碗上覆盖保鲜膜（防止水蒸气滴落在蛋液表面形成坑洞），用牙签在保鲜膜上扎几个小孔透气。\n⑤ 水烧开后放入，中火蒸12分钟，时间到轻轻摇晃，中间微微颤动即熟。\n⑥ 出锅，揭开保鲜膜，淋生抽，滴几滴香油，撒葱花。\n\n💡 村驴老师独家Tips\n→ 【过筛是决定性一步】这步不能省，有气泡的蛋液蒸出来会有蜂窝坑，表面凹凸不平，过筛后蒸出来的蛋羹光滑如镜。\n→ 【蛋:水=1:1.5是黄金比例】低于这个比例蛋羹会偏硬，高于这个比例会太软难以成型，试试这个比例准没错。\n→ 【温水不是热水】热水会让部分蛋液提前凝固，蒸出来会有颗粒感，一定要温水（大约40度）。\n→ 【盖保鲜膜防水滴】保鲜膜+小孔，既能防止水蒸气滴落，又能让蒸汽流通，蒸出来的蛋羹表面完美光滑。" },
+  { id:23,category:"健身餐",emoji:"🥗",name:"鸡胸肉沙拉",cal:280,desc:"高蛋白低脂，减脂必备",time:"20分钟",difficulty:"简单",tags:["低卡","高蛋白"],
+    ingredients:["鸡胸肉 200g","生菜 100g","小番茄 100g","黄瓜 半根","柠檬 半个"],
+    recipe:"🛒 食材（二人份）\n• 鸡胸肉 200g\n• 生菜 100g，小番茄 100g，黄瓜 半根\n• 柠檬 半个，橄榄油 1勺\n• 盐，黑胡椒，迷迭香（可选）\n\n👩‍🍳 步骤\n① 鸡胸肉用叉子扎几个小孔，加盐、黑胡椒、迷迭香腌10分钟。\n② 平底锅少量橄榄油，中火煎，每面3分钟（内部温度75度），静置3分钟再切（防止肉汁流失）。\n③ 所有蔬菜洗净，生菜撕块，黄瓜切片，小番茄对半切，鸡胸切薄片。\n④ 淋橄榄油+柠檬汁+盐+黑胡椒，拌匀。\n\n💡 营养Tips\n→ 每份约280kcal，蛋白质35g。\n→ 静置再切防止肉汁流失，口感更嫩。\n→ 可加半个牛油果增加健康脂肪（+160kcal）。" },
+  { id:24,category:"健身餐",emoji:"🥦",name:"西兰花炒鸡胸",cal:240,desc:"高蛋白低碳，健身人最爱",time:"15分钟",difficulty:"简单",tags:["低卡","高蛋白"],
+    ingredients:["鸡胸肉 200g","西兰花 300g","蒜 3瓣"],
+    recipe:"🛒 食材（二人份）\n• 鸡胸肉 200g，西兰花 300g，蒜 3瓣\n• 生抽 1勺，淀粉 1勺，黑胡椒\n\n👩‍🍳 步骤\n① 鸡胸切薄片，加生抽淀粉黑胡椒腌10分钟。\n② 西兰花焯水1分钟捞出。\n③ 热锅少量橄榄油，炒鸡胸至变白，加蒜末炒香，下西兰花大火炒，加盐翻匀。\n\n💡 营养Tips\n→ 每份约240kcal，蛋白质38g，碳水极低。" },
+  { id:25,category:"早餐",emoji:"🧇",name:"葱花鸡蛋饼",cal:320,desc:"外焦里嫩，快手早餐",time:"15分钟",difficulty:"简单",tags:["早餐","快手"],
+    ingredients:["面粉 150g","鸡蛋 2个","葱 2根"],
+    recipe:"🛒 食材（二人份）\n• 面粉 150g，鸡蛋 2个，葱 2根\n• 盐，食用油\n\n👩‍🍳 步骤\n① 面粉加水调成顺滑面糊（先少后多），加盐打入鸡蛋搅匀。\n② 葱切碎加入搅匀，静置5分钟。\n③ 平底锅涂薄油中小火，倒面糊铺平，底面金黄翻面再煎1-2分钟。" },
+  { id:26,category:"早餐",emoji:"🍚",name:"皮蛋瘦肉粥",cal:280,desc:"绵滑暖胃，早餐首选",time:"40分钟",difficulty:"简单",tags:["早餐","养胃"],
+    ingredients:["大米 100g","皮蛋 2个","瘦肉 100g","姜 3片","葱 1根"],
+    recipe:"🛒 食材（二人份）\n• 大米 100g，皮蛋 2个，瘦肉 100g\n• 姜 3片，葱 1根，盐，香油\n\n👩‍🍳 步骤\n① 瘦肉切丝加盐淀粉腌10分钟。\n② 大米加少量油盐拌匀腌一下（广东粥绸滑秘法）。\n③ 800ml水烧开下米，小火煮20分钟，加皮蛋丁（一半碾碎）和姜丝再煮10分钟。\n④ 下瘦肉丝煮变色，调味，淋香油撒葱花。" },
+  { id:27,category:"汤羹",emoji:"🌶️",name:"麻辣烫",cal:480,desc:"麻辣鲜香，涮什么都好吃",time:"30分钟",difficulty:"简单",tags:["麻辣","川味","暖胃"],
+    ingredients:["牛油火锅底料 50g","牛肉片 150g","午餐肉 半罐","虾滑 100g","鸭血 1块","宽粉 1把","豆腐 半块","生菜 100g","香菇 4朵","藕片 半节","玉米 半根"],
+    recipe:"🛒 食材（二人份）\n\n【汤底】\n• 牛油火锅底料 50g，清水 1000ml\n• 姜片 5片，葱段 2根，花椒 1勺，干辣椒 5个\n\n【荤菜】\n• 牛肉片 150g，午餐肉 半罐，虾滑 100g，鸭血 1块\n\n【素菜】\n• 宽粉 1把，豆腐 半块，生菜 100g\n• 香菇 4朵，藕片 半节，玉米 半根\n\n【蘸料】\n• 芝麻酱 2勺，蒜末，葱花，辣椒油\n• 生抽 1勺，香醋 半勺\n\n👩‍🍳 步骤\n① 热锅加油炒香姜葱花椒干辣椒，加火锅底料炒出红油，倒清水1000ml，大火烧开转中火熬10分钟。\n② 芝麻酱用温水澥开（酱1份+水1.5份），加生抽香醋蒜末葱花辣椒油调匀。\n③ 粉丝提前泡软，藕片玉米切好，豆腐切块备用。\n④ 汤底烧开，先下藕片玉米香菇煮3分钟，再下豆腐鸭血午餐肉煮2分钟，最后下粉丝生菜牛肉片，牛肉变色即熟。\n⑤ 捞出蘸芝麻酱，边涮边吃！\n\n💡 村驴老师Tips\n→ 芝麻酱必须温水澥开，直接倒会结块。\n→ 牛肉片最后放，变色就捞，过熟嚼不动。" },
+];
+
+const DEFAULT_CATS = ["全部","荤菜","素菜","汤羹","主食","小吃","健身餐","早餐"];
+const DAYS = ["周一","周二","周三","周四","周五","周六","周日"];
+const STARS = [1,2,3,4,5];
+const INIT = { myName:"小木木", bfName:"蒙奇奇", myMsg:"小木木点菜啦 🌿", bfMsg:"蒙奇奇下单了！今天也要好好吃饭", kitchenTitle:"我们的小厨房", lang:"zh" };
+const todayStr = () => new Date().toLocaleDateString("zh-CN",{month:"long",day:"numeric",weekday:"long"});
+const thisMonth = () => new Date().toLocaleDateString("zh-CN",{year:"numeric",month:"long"});
+
+const useStorage = (key, init) => {
+  const [val, setVal] = useState(() => { try { const s=localStorage.getItem(key); return s?JSON.parse(s):init; } catch { return init; } });
+  const set = useCallback(v => {
+    setVal(prev => { const next=typeof v==="function"?v(prev):v; try{localStorage.setItem(key,JSON.stringify(next));}catch{} return next; });
+  }, [key]);
+  return [val, set];
+};
+
+function DishCover({ dish, photo, height=130, fontSize=52, customGrads }) {
+  const [g1,g2] = grad(dish.category, customGrads);
+  const has = photo && photo.length > 0;
+  return (
+    <div style={{height,position:"relative",overflow:"hidden",background:has?"#f8f4ee":"linear-gradient(135deg,"+g1+","+g2+")",display:"flex",alignItems:"center",justifyContent:"center"}}>
+      {has ? <img src={photo[photo.length-1]} style={{width:"90%",height:"90%",objectFit:"contain"}} alt=""/> : <span style={{fontSize,filter:"drop-shadow(0 2px 8px rgba(0,0,0,0.3))"}}>{dish.emoji}</span>}
+      {!has && <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(0,0,0,0.6),transparent 55%)"}}/>}
+    </div>
+  );
+}
+
+export default function App() {
+  const [settings,      setSettings]      = useStorage("rcp5_settings", INIT);
+  const [orders,        setOrders]        = useStorage("rcp5_orders",   []);
+  const [ratings,       setRatings]       = useStorage("rcp5_ratings",  {});
+  const [counts,        setCounts]        = useStorage("rcp5_counts",   {});
+  const [weekPlan,      setWeekPlan]      = useStorage("rcp5_week",     {});
+  const [notesMsgs,     setNotesMsgs]     = useStorage("rcp5_notes",    []);
+  const [photos,        setPhotos]        = useStorage("rcp5_photos",   {}); // dish photos (circle)
+  const [cookPhotos,    setCookPhotos]    = useStorage("rcp5_cooks",    {}); // cooking diary photos (raw)
+  const [customDishes,  setCustomDishes]  = useStorage("rcp5_custom",   []);
+  const [customRecipes, setCustomRecipes] = useStorage("rcp5_crecipes", {});
+  const [customDescs,   setCustomDescs]   = useStorage("rcp5_descs",    {});
+  const [customNames,   setCustomNames]   = useStorage("rcp5_names",    {});
+  const [coverPhoto,    setCoverPhoto]    = useStorage("rcp5_cover",    null);
+  const [hiddenIds,     setHiddenIds]     = useStorage("rcp5_hidden",   []);
+  const [customCats,    setCustomCats]    = useStorage("rcp5_cats",     DEFAULT_CATS);
+
+  const [tab, setTab]                 = useState("menu");
+  const [cat, setCat]                 = useState("全部");
+  const [search, setSearch]           = useState("");
+  const [cart, setCart]               = useState([]);
+  const [orderNote, setOrderNote]     = useState("");
+  const [activeRecipe, setActiveRecipe] = useState(null);
+  const [editingRecipe, setEditingRecipe] = useState(null);
+  const [editRecipeText, setEditRecipeText] = useState("");
+  const [editingDesc, setEditingDesc] = useState(null);
+  const [editDescText, setEditDescText] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [editNameText, setEditNameText] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [cancelOrderId, setCancelOrderId] = useState(null);
+  const [toast, setToast]             = useState("");
+  const [popup, setPopup]             = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [editSettings, setEditSettings] = useState(null);
+  const [statSort, setStatSort]       = useState("count");
+  const [statWho, setStatWho]         = useState("all"); // all / me / bf
+  const [addingDish, setAddingDish]   = useState(false);
+  const [newDish, setNewDish]         = useState({name:"",category:"荤菜",emoji:"🍽️",desc:"",time:"20分钟",difficulty:"简单",recipe:"",cal:""});
+  const [weekDay, setWeekDay]         = useState(null);
+  const [noteInput, setNoteInput]     = useState("");
+  const [noteWho, setNoteWho]         = useState("me");
+  const [randomResult, setRandomResult] = useState(null);
+  const [processingPhoto, setProcessingPhoto] = useState(false);
+  const [generatingRecipe, setGeneratingRecipe] = useState(false);
+  const [editingCat, setEditingCat]   = useState(null); // index of cat being edited
+  const [editCatText, setEditCatText] = useState("");
+  const [showCookPhoto, setShowCookPhoto] = useState(null); // dish id for cook diary
+  const [photoMode, setPhotoMode]     = useState("dish"); // "dish" | "cook" | "cover"
+
+  const photoRef   = useRef();
+  const nextId     = useRef(500);
+  const allDishes  = [...MENU, ...customDishes].filter(d=>!hiddenIds.includes(d.id));
+  const L = settings.lang || "zh";
+  const tx = key => t(L, key);
+
+  const showToast = msg => { setToast(msg); setTimeout(()=>setToast(""), 2200); };
+  const triggerPopup = who => {
+    setPopup({name:who==="me"?settings.myName:settings.bfName, msg:who==="me"?settings.myMsg:settings.bfMsg});
+    setTimeout(()=>setPopup(null), 3000);
+  };
+
+  const inCart    = id => cart.find(x=>x.id===id);
+  const getPhoto  = id => photos[id]||null;
+  const getRecipe = dish => customRecipes[dish.id] || dish.recipe || "";
+  const getDesc   = dish => customDescs[dish.id]   || dish.desc   || "";
+  const getName   = dish => customNames[dish.id]   || dish.name   || "";
+  const avgRating = id => { const a=ratings[id]; if(!a||!a.length) return null; return (a.reduce((s,x)=>s+x,0)/a.length).toFixed(1); };
+
+  const toggleCart = (dish, who) => {
+    if (inCart(dish.id)) { setCart(c=>c.filter(x=>x.id!==dish.id)); showToast("移除了 "+dish.name); }
+    else { setCart(c=>[...c,{...dish,who}]); triggerPopup(who); }
+  };
+
+  const submitOrder = () => {
+    if (!cart.length) return;
+    setOrders(o=>[{id:Date.now(),date:todayStr(),month:thisMonth(),items:cart,note:orderNote},...o]);
+    setCounts(prev=>{ const n={...prev}; cart.forEach(d=>{ n[d.id]=(n[d.id]||0)+1; }); return n; });
+    setCart([]); setOrderNote(""); setTab("history"); showToast("今日菜单确认啦 🎉");
+  };
+
+  const cancelOrder = id => {
+    const order = orders.find(o=>o.id===id);
+    if (order) {
+      setCounts(prev=>{ const n={...prev}; order.items.forEach(d=>{ if(n[d.id]>0) n[d.id]--; }); return n; });
+    }
+    setOrders(o=>o.filter(x=>x.id!==id));
+    setCancelOrderId(null);
+    showToast("订单已取消");
+  };
+
+  const rateDish = (id, star) => { setRatings(r=>({...r,[id]:[...(r[id]||[]),star]})); showToast("⭐".repeat(star)); };
+
+  const deleteDish = dish => {
+    // For custom dishes: remove from list. For built-in: add to hidden list
+    if (customDishes.find(d=>d.id===dish.id)) {
+      setCustomDishes(d=>d.filter(x=>x.id!==dish.id));
+    } else {
+      setHiddenIds(h=>[...h, dish.id]);
+    }
+    setCart(c=>c.filter(x=>x.id!==dish.id));
+    setPhotos(p=>{ const n={...p}; delete n[dish.id]; return n; });
+    setCustomRecipes(r=>{ const n={...r}; delete n[dish.id]; return n; });
+    setCustomDescs(d=>{ const n={...d}; delete n[dish.id]; return n; });
+    setActiveRecipe(null); setConfirmDelete(false);
+    showToast(dish.name+" 已删除");
+  };
+
+  const handlePhoto = async e => {
+    const file=e.target.files[0]; if(!file) return;
+    e.target.value="";
+    const reader=new FileReader();
+    reader.onload=async ev=>{
+      if (photoMode==="cover") {
+        const img=new Image(); img.onload=()=>{ const MAX=800,scale=Math.min(1,MAX/Math.max(img.width,img.height)),c=document.createElement("canvas"); c.width=img.width*scale; c.height=img.height*scale; c.getContext("2d").drawImage(img,0,0,c.width,c.height); setCoverPhoto(c.toDataURL("image/jpeg",0.82)); showToast("背景已更新 💕"); }; img.src=ev.target.result;
+      } else if (photoMode==="cook" && showCookPhoto!==null) {
+        setCookPhotos(p=>({...p,[showCookPhoto]:[...(p[showCookPhoto]||[]),ev.target.result]}));
+        showToast("做菜照片已记录 📷");
+      } else if (photoMode==="dish") {
+        setProcessingPhoto(true);
+        try { const result=await cropToPlate(ev.target.result); setPhotos(p=>({...p,[activeRecipe?.id||showCookPhoto]:[...(p[activeRecipe?.id||showCookPhoto]||[]),result]})); showToast("封面已更新 ✓"); }
+        catch { setPhotos(p=>({...p,[activeRecipe?.id]:[...(p[activeRecipe?.id]||[]),ev.target.result]})); showToast("照片已上传 📸"); }
+        setProcessingPhoto(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const generateRecipe = async (dishName, category, onDone) => {
+    if (!dishName.trim()) { showToast("请先输入菜名"); return; }
+    setGeneratingRecipe(true);
+    try {
+      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:800,messages:[{role:"user",content:"请用村驴老师风格（接地气、有烟火气、步骤详细）为【"+dishName+"】（"+category+"）写一份二人份食谱。格式：\n🛒 食材（二人份）\n• 食材和用量\n\n👩‍🍳 详细步骤\n① 步骤每步一行，要详细\n\n💡 村驴老师独家Tips\n→ 2-3条独家秘诀"}]})});
+      const data=await res.json();
+      const text=data?.content?.[0]?.text;
+      if(text){onDone(text);showToast("食谱生成成功 ✨");}
+      else showToast("生成失败：" + (data?.error?.message||"未知错误"));
+    } catch(e){showToast("请求失败："+String(e.message||e).slice(0,40));}
+    setGeneratingRecipe(false);
+  };
+
+  const pickRandom = () => {
+    const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+    setRandomResult({meat:pick(allDishes.filter(d=>d.category==="荤菜")),veg:pick(allDishes.filter(d=>d.category==="素菜")),soup:pick(allDishes.filter(d=>d.category==="汤羹"))});
+  };
+
+  const filtered = allDishes.filter(d=>cat==="全部"||d.category===cat).filter(d=>!search||d.name.includes(search)||(d.tags||[]).some(t=>t.includes(search)));
+
+  // Stats filtered by who
+  const statDishes = allDishes.filter(d=>{
+    if (statWho==="all") return counts[d.id]||avgRating(d.id);
+    const whoOrders = orders.filter(o=>o.items.some(x=>x.id===d.id && x.who===statWho));
+    return whoOrders.length > 0 || avgRating(d.id);
+  });
+  const getStatCount = d => {
+    if (statWho==="all") return counts[d.id]||0;
+    return orders.filter(o=>o.items.some(x=>x.id===d.id&&x.who===statWho)).length;
+  };
+  const sortedStatDishes = [...statDishes].sort((a,b)=>statSort==="count"?getStatCount(b)-getStatCount(a):(parseFloat(avgRating(b.id))||0)-(parseFloat(avgRating(a.id))||0));
+
+  const mCounts={};
+  orders.filter(o=>o.month===thisMonth()).forEach(o=>o.items.forEach(d=>{mCounts[d.id]=(mCounts[d.id]||0)+1;}));
+  const monthTop=Object.entries(mCounts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,cnt])=>({dish:allDishes.find(d=>d.id===parseInt(id)),cnt})).filter(x=>x.dish);
+
+  const weekDishes=[...new Set(Object.values(weekPlan).flat())].map(id=>allDishes.find(d=>d.id===id)).filter(Boolean);
+  const weekShop=buildShopList(weekDishes);
+  const todayShop=buildShopList(cart.map(x=>allDishes.find(d=>d.id===x.id)).filter(Boolean));
+
+  const C="#3d2c1e";
+  const S={
+    btn:(on,bg)=>({border:"none",borderRadius:9,padding:"7px 13px",background:on?(bg||C):"#f0e8de",color:on?"white":"#7a5a3a",cursor:"pointer",fontFamily:"inherit",fontSize:11,fontWeight:on?600:400}),
+    inp:{width:"100%",border:"1.5px solid #e0d5c8",borderRadius:10,padding:"8px 11px",fontSize:12,fontFamily:"inherit",outline:"none",background:"#fff8f0",boxSizing:"border-box"},
+    card:{background:"white",borderRadius:15,overflow:"hidden",boxShadow:"0 2px 10px rgba(61,44,30,.08)"},
+  };
+
+  const closeRecipe=()=>{setActiveRecipe(null);setEditingRecipe(null);setConfirmDelete(false);setEditingName(false);};
+
+  const catList = customCats.length ? customCats : DEFAULT_CATS;
+
+  return (
+    <div style={{minHeight:"100vh",background:"#faf5ef",fontFamily:"'Noto Serif SC',serif",color:C,maxWidth:480,margin:"0 auto"}}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap');
+        @keyframes slideUp{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+        @keyframes popIn{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+        @keyframes bounce{0%{transform:translateY(-50px) scale(.9);opacity:0}65%{transform:translateY(6px)}100%{transform:translateY(0);opacity:1}}
+        @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+        *{box-sizing:border-box}::-webkit-scrollbar{display:none}
+        .tap:active{transform:scale(.97);transition:transform .1s}
+      `}</style>
+
+      <input ref={photoRef} type="file" accept="image/*" style={{display:"none"}} onChange={handlePhoto}/>
+
+      {/* Toast */}
+      {toast&&<div style={{position:"fixed",top:14,left:"50%",transform:"translateX(-50%)",background:C,color:"#faf5ef",padding:"7px 16px",borderRadius:18,fontSize:11,zIndex:9999,whiteSpace:"nowrap",animation:"popIn .2s ease",boxShadow:"0 4px 16px rgba(0,0,0,.2)"}}>{toast}</div>}
+
+      {/* Processing */}
+      {processingPhoto&&<div style={{position:"fixed",inset:0,background:"rgba(20,10,0,.5)",zIndex:9998,display:"flex",alignItems:"center",justifyContent:"center"}}><div style={{background:"white",borderRadius:18,padding:"24px 28px",textAlign:"center"}}><div style={{fontSize:32,marginBottom:8}}>✂️</div><div style={{fontSize:13,color:C}}>正在裁切圆形…</div></div></div>}
+
+      {/* Popup */}
+      {popup&&<div style={{position:"fixed",top:0,left:0,right:0,zIndex:8000,display:"flex",justifyContent:"center",pointerEvents:"none",padding:"0 20px"}}><div style={{marginTop:60,background:"white",borderRadius:18,padding:"16px 22px",boxShadow:"0 8px 32px rgba(61,44,30,.2)",textAlign:"center",animation:"bounce .4s ease",border:"2px solid #f0e8de",maxWidth:300}}><div style={{fontSize:26,marginBottom:4}}>💕</div><div style={{fontSize:13,fontWeight:700,marginBottom:3}}>{popup.name}</div><div style={{fontSize:11,color:"#7a5a3a",lineHeight:1.6}}>{popup.msg}</div></div></div>}
+
+      {/* Cancel order confirm */}
+      {cancelOrderId&&<div style={{position:"fixed",inset:0,background:"rgba(20,10,0,.55)",zIndex:800,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}><div style={{background:"#faf5ef",borderRadius:20,padding:"24px 20px",width:"100%",maxWidth:320,textAlign:"center",animation:"popIn .2s ease"}}><div style={{fontSize:14,fontWeight:700,marginBottom:12,color:C}}>{tx("cancelQ")}</div><div style={{display:"flex",gap:8}}><button onClick={()=>setCancelOrderId(null)} style={{...S.btn(false),flex:1,padding:"11px",textAlign:"center"}}>{tx("noCancel")}</button><button onClick={()=>cancelOrder(cancelOrderId)} style={{...S.btn(true,"#c0392b"),flex:1,padding:"11px",textAlign:"center"}}>{tx("yesCancel")}</button></div></div></div>}
+
+      {/* Cooking photo diary modal */}
+      {showCookPhoto!==null&&<div style={{position:"fixed",inset:0,background:"rgba(20,10,0,.65)",zIndex:700,display:"flex",alignItems:"flex-end"}} onClick={()=>setShowCookPhoto(null)}><div onClick={e=>e.stopPropagation()} style={{background:"#faf5ef",borderRadius:"20px 20px 0 0",width:"100%",padding:"20px 16px 40px",animation:"slideUp .25s ease",maxHeight:"70vh",overflowY:"auto"}}><div style={{fontSize:13,fontWeight:700,marginBottom:12}}>{tx("photoHistory")}</div><div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>{(cookPhotos[showCookPhoto]||[]).map((src,i)=><div key={i} style={{position:"relative"}}><img src={src} style={{width:90,height:90,borderRadius:10,objectFit:"cover",border:"1.5px solid #e0d5c8"}} alt=""/><button onClick={()=>setCookPhotos(p=>({...p,[showCookPhoto]:p[showCookPhoto].filter((_,j)=>j!==i)}))} style={{position:"absolute",top:-4,right:-4,background:"#e65100",border:"none",borderRadius:"50%",width:16,height:16,color:"white",fontSize:9,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button></div>)}<button onClick={()=>{setPhotoMode("cook");photoRef.current?.click();}} style={{width:90,height:90,borderRadius:10,border:"2px dashed #c0a880",background:"#faf5ef",cursor:"pointer",fontSize:22,color:"#c0a880",display:"flex",alignItems:"center",justifyContent:"center"}}>+</button></div><button onClick={()=>setShowCookPhoto(null)} style={{...S.btn(true),width:"100%",padding:"11px",textAlign:"center"}}>完成</button></div></div>}
+
+      {/* Settings Modal */}
+      {showSettings&&<div style={{position:"fixed",inset:0,background:"rgba(20,10,0,.55)",zIndex:700,display:"flex",alignItems:"flex-end"}} onClick={()=>setShowSettings(false)}><div onClick={e=>e.stopPropagation()} style={{background:"#faf5ef",borderRadius:"20px 20px 0 0",width:"100%",padding:"22px 18px 40px",animation:"slideUp .25s ease",maxHeight:"90vh",overflowY:"auto"}}>
+        <div style={{fontSize:14,fontWeight:700,marginBottom:16}}>{tx("settingsTitle")}</div>
+
+        {/* Language toggle */}
+        <div style={{marginBottom:14}}>
+          <div style={{fontSize:10,color:"#a08060",marginBottom:6}}>{tx("lang")}</div>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>setEditSettings(s=>({...s,lang:"zh"}))} style={{...S.btn(editSettings?.lang==="zh"),flex:1,textAlign:"center"}}>中文</button>
+            <button onClick={()=>setEditSettings(s=>({...s,lang:"en"}))} style={{...S.btn(editSettings?.lang==="en"),flex:1,textAlign:"center"}}>English</button>
+          </div>
+        </div>
+
+        {/* Text fields */}
+        {[["myName",tx("myName")],["bfName",tx("bfName")],["kitchenTitle",tx("kitchenTitle")],["myMsg",tx("myMsg")],["bfMsg",tx("bfMsg")]].map(([k,l])=>(
+          <div key={k} style={{marginBottom:11}}>
+            <div style={{fontSize:10,color:"#a08060",marginBottom:4}}>{l}</div>
+            <input value={editSettings?.[k]||""} onChange={e=>setEditSettings(s=>({...s,[k]:e.target.value}))} style={S.inp}/>
+          </div>
+        ))}
+
+        {/* Background photo */}
+        <div style={{marginBottom:14}}>
+          <div style={{fontSize:10,color:"#a08060",marginBottom:6}}>{tx("bg")}</div>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>{setPhotoMode("cover");photoRef.current?.click();}} style={{...S.btn(false),flex:1,textAlign:"center"}}>{tx("bgChange")}</button>
+            {coverPhoto&&<button onClick={()=>{setCoverPhoto(null);showToast("背景已移除");}} style={{...S.btn(false),flex:1,textAlign:"center"}}>{tx("bgRemove")}</button>}
+          </div>
+          {coverPhoto&&<img src={coverPhoto} style={{width:"100%",height:80,objectFit:"cover",borderRadius:10,marginTop:8}} alt=""/>}
+        </div>
+
+        {/* Category name editing */}
+        <div style={{marginBottom:14}}>
+          <div style={{fontSize:10,color:"#a08060",marginBottom:6}}>分类名称编辑</div>
+          {catList.filter(c=>c!=="全部").map((c,i)=>(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:6,marginBottom:6}}>
+              <input value={c} onChange={e=>{const newCats=[...catList];newCats[catList.indexOf(c)]=e.target.value;setCustomCats(newCats);}} style={{...S.inp,flex:1,padding:"6px 10px",fontSize:11}}/>
+            </div>
+          ))}
+        </div>
+
+        <button onClick={()=>{setSettings({...editSettings});setShowSettings(false);showToast("设置已保存 ✓");}} style={{width:"100%",background:C,color:"white",border:"none",borderRadius:12,padding:"12px",fontSize:13,cursor:"pointer",fontFamily:"inherit",fontWeight:600}}>
+          {tx("saveSettings")}
+        </button>
+      </div></div>}
+
+      {/* Recipe Modal */}
+      {activeRecipe&&<div style={{position:"fixed",inset:0,background:"rgba(20,10,0,.68)",zIndex:600,display:"flex",alignItems:"flex-end"}} onClick={closeRecipe}><div onClick={e=>e.stopPropagation()} style={{background:"#faf5ef",borderRadius:"20px 20px 0 0",width:"100%",maxHeight:"92vh",overflowY:"auto",animation:"slideUp .25s ease"}}>
+        <div style={{position:"relative"}}>
+          <DishCover dish={activeRecipe} photo={getPhoto(activeRecipe.id)} height={180} fontSize={70}/>
+          <button onClick={closeRecipe} style={{position:"absolute",top:12,right:12,background:"rgba(0,0,0,.4)",border:"none",borderRadius:"50%",width:30,height:30,color:"white",fontSize:15,cursor:"pointer"}}>×</button>
+          <div style={{position:"absolute",top:12,right:50,display:"flex",gap:6}}>
+            <button onClick={()=>{setPhotoMode("dish");photoRef.current?.click();}} style={{background:"rgba(0,0,0,.4)",border:"none",borderRadius:14,padding:"5px 9px",color:"white",fontSize:10,cursor:"pointer"}}>{tx("changePhoto")}</button>
+            <button onClick={()=>{setShowCookPhoto(activeRecipe.id);}} style={{background:"rgba(0,0,0,.4)",border:"none",borderRadius:14,padding:"5px 9px",color:"white",fontSize:10,cursor:"pointer"}}>{tx("photoRecord")}</button>
+          </div>
+          <div style={{position:"absolute",bottom:12,left:14,right:100,color:"white"}}>
+            {editingName
+              ?<div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontSize:16}}>{activeRecipe.emoji}</span><input value={editNameText} onChange={e=>setEditNameText(e.target.value)} onBlur={()=>{if(editNameText.trim())setCustomNames(n=>({...n,[activeRecipe.id]:editNameText.trim()}));setEditingName(false);showToast("菜名已保存 ✓");}} onKeyDown={e=>{if(e.key==="Enter"){if(editNameText.trim())setCustomNames(n=>({...n,[activeRecipe.id]:editNameText.trim()}));setEditingName(false);showToast("菜名已保存 ✓");}if(e.key==="Escape")setEditingName(false);}} autoFocus style={{flex:1,background:"rgba(255,255,255,.2)",border:"1px solid rgba(255,255,255,.5)",borderRadius:8,padding:"4px 8px",color:"white",fontSize:15,fontWeight:700,fontFamily:"inherit",outline:"none"}}/></div>
+              :<div onClick={()=>{setEditingName(true);setEditNameText(getName(activeRecipe));}} style={{fontSize:17,fontWeight:700,cursor:"text"}} title="点击编辑菜名">{activeRecipe.emoji+" "+getName(activeRecipe)} <span style={{fontSize:10,opacity:.6}}>✏️</span></div>
+            }
+            <div style={{fontSize:10,opacity:.85,marginTop:2}}>{activeRecipe.time+" · "+activeRecipe.difficulty+" · 二人份"+(activeRecipe.cal?" · 约"+activeRecipe.cal+"kcal/人":"")}</div>
+          </div>
+        </div>
+        <div style={{padding:"13px 15px 40px"}}>
+          {/* Cook photo thumbnails */}
+          {(cookPhotos[activeRecipe.id]||[]).length>0&&<div style={{display:"flex",gap:6,overflowX:"auto",marginBottom:10}}>{cookPhotos[activeRecipe.id].map((src,i)=><img key={i} src={src} style={{width:56,height:56,borderRadius:8,objectFit:"cover",flexShrink:0,border:"1.5px solid #e0d5c8"}} alt=""/>)}</div>}
+
+          {/* Dish cover photos */}
+          {!getPhoto(activeRecipe.id)?.length&&<button onClick={()=>{setPhotoMode("dish");photoRef.current?.click();}} style={{...S.btn(false),width:"100%",padding:"9px",textAlign:"center",marginBottom:10}}>{tx("photoRound")}</button>}
+
+          {/* Rating */}
+          <div style={{display:"flex",alignItems:"center",gap:5,marginBottom:10,background:"#fff8f0",borderRadius:10,padding:"7px 11px"}}>
+            <span style={{fontSize:10,color:"#a08060",flex:1}}>{tx("score")}</span>
+            {STARS.map(s=><button key={s} onClick={()=>rateDish(activeRecipe.id,s)} style={{background:"none",border:"none",fontSize:15,cursor:"pointer",padding:0}}>{s<=(parseFloat(avgRating(activeRecipe.id))||0)?"⭐":"☆"}</button>)}
+            {avgRating(activeRecipe.id)&&<span style={{fontSize:10,color:"#c8913a",fontWeight:600}}>{avgRating(activeRecipe.id)+"分"}</span>}
+          </div>
+
+          {/* Recipe content */}
+          {editingRecipe===activeRecipe.id
+            ?<><textarea value={editRecipeText} onChange={e=>setEditRecipeText(e.target.value)} style={{...S.inp,height:240,resize:"none",lineHeight:1.8,fontSize:11}}/><div style={{display:"flex",gap:7,marginTop:8}}><button onClick={()=>{setCustomRecipes(r=>({...r,[activeRecipe.id]:editRecipeText}));setEditingRecipe(null);showToast("食谱已保存 ✓");}} style={{...S.btn(true),flex:1,padding:"10px",textAlign:"center"}}>{tx("save")}</button><button onClick={()=>setEditingRecipe(null)} style={{...S.btn(false),flex:1,padding:"10px",textAlign:"center"}}>{tx("cancelBtn")}</button></div></>
+            :<>
+              <div style={{background:"#fff8f0",borderRadius:13,padding:"13px",fontSize:11,lineHeight:2,whiteSpace:"pre-wrap",border:"1px solid #ede4d8",minHeight:80}}>
+                {generatingRecipe?<div style={{textAlign:"center",padding:"20px 0"}}><div style={{fontSize:22,marginBottom:6}}>🍳</div><div style={{fontSize:11,color:"#a08060"}}>Claude 正在生成食谱…</div></div>:(getRecipe(activeRecipe)||<span style={{color:"#c0a080",fontStyle:"italic"}}>{tx("noRecipe")}</span>)}
+              </div>
+              <div style={{display:"flex",gap:7,marginTop:8}}>
+                <button onClick={()=>generateRecipe(getName(activeRecipe),activeRecipe.category,text=>setCustomRecipes(r=>({...r,[activeRecipe.id]:text})))} disabled={generatingRecipe} style={{flex:1,padding:"9px",border:"none",borderRadius:10,background:generatingRecipe?"#ede8e0":"linear-gradient(135deg,#3d2c1e,#7a4f2e)",color:generatingRecipe?"#a08060":"white",fontSize:10,cursor:generatingRecipe?"not-allowed":"pointer",fontFamily:"inherit",fontWeight:600}}>{generatingRecipe?tx("generating"):tx("aiRecipe")}</button>
+                <button onClick={()=>{setEditingRecipe(activeRecipe.id);setEditRecipeText(getRecipe(activeRecipe));}} style={{...S.btn(false),flex:1,padding:"9px",textAlign:"center"}}>{tx("editRecipe")}</button>
+              </div>
+            </>
+          }
+
+          {/* Order buttons */}
+          <div style={{display:"flex",gap:7,marginTop:11}}>
+            <button onClick={()=>toggleCart(activeRecipe,"me")} style={{flex:1,padding:"10px",border:"none",borderRadius:11,background:inCart(activeRecipe.id)?.who==="me"?"#3d6b3d":"#e8f0e8",color:inCart(activeRecipe.id)?.who==="me"?"white":"#3d6b3d",fontSize:11,cursor:"pointer",fontFamily:"inherit",fontWeight:600}}>{settings.myName+(inCart(activeRecipe.id)?.who==="me"?" ✓":"")}</button>
+            <button onClick={()=>toggleCart(activeRecipe,"bf")} style={{flex:1,padding:"10px",border:"none",borderRadius:11,background:inCart(activeRecipe.id)?.who==="bf"?"#b35c00":"#fff3e0",color:inCart(activeRecipe.id)?.who==="bf"?"white":"#b35c00",fontSize:11,cursor:"pointer",fontFamily:"inherit",fontWeight:600}}>{settings.bfName+(inCart(activeRecipe.id)?.who==="bf"?" ✓":"")}</button>
+          </div>
+
+          {/* Delete */}
+          <div style={{marginTop:16,borderTop:"1px solid #f0e8de",paddingTop:14}}>{!confirmDelete?<button onClick={()=>setConfirmDelete(true)} style={{width:"100%",background:"none",border:"1.5px solid #e8d5d0",borderRadius:11,padding:"9px",fontSize:11,color:"#b05040",cursor:"pointer",fontFamily:"inherit"}}>{"🗑️ "+tx("delete")}</button>:<div style={{background:"#fff5f3",borderRadius:11,padding:"12px",textAlign:"center",border:"1.5px solid #e8c5c0"}}><div style={{fontSize:12,color:"#7a3a2a",marginBottom:10,fontWeight:600}}>{tx("deleteQ")}</div><div style={{fontSize:10,color:"#a08060",marginBottom:12}}>删除后无法恢复</div><div style={{display:"flex",gap:8}}><button onClick={()=>setConfirmDelete(false)} style={{flex:1,padding:"9px",border:"1.5px solid #e0d5c8",borderRadius:9,background:"white",color:"#7a5a3a",fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>{tx("cancelBtn")}</button><button onClick={()=>deleteDish(activeRecipe)} style={{flex:1,padding:"9px",border:"none",borderRadius:9,background:"#c0392b",color:"white",fontSize:12,cursor:"pointer",fontFamily:"inherit",fontWeight:700}}>确认删除</button></div></div>}</div>
+        </div>
+      </div></div>}
+
+      {/* Add Dish Modal */}
+      {addingDish&&<div style={{position:"fixed",inset:0,background:"rgba(20,10,0,.55)",zIndex:500,display:"flex",alignItems:"flex-end"}} onClick={()=>{if(!generatingRecipe)setAddingDish(false);}}><div onClick={e=>e.stopPropagation()} style={{background:"#faf5ef",borderRadius:"20px 20px 0 0",width:"100%",padding:"18px 15px 40px",animation:"slideUp .25s ease",maxHeight:"92vh",overflowY:"auto"}}>
+        <div style={{fontSize:13,fontWeight:700,marginBottom:12}}>{tx("addDish")}</div>
+        {[["name",tx("dishName"),"红烧猪蹄"],["emoji",tx("emoji"),"🍖"],["desc",tx("desc"),"一句话描述"],["time",tx("time"),"40分钟"],["cal",tx("cal"),"350"]].map(([k,l,ph])=>(
+          <div key={k} style={{marginBottom:9}}><div style={{fontSize:10,color:"#a08060",marginBottom:3}}>{l}</div><input value={newDish[k]||""} onChange={e=>setNewDish(d=>({...d,[k]:e.target.value}))} placeholder={ph} style={S.inp}/></div>
+        ))}
+        <div style={{marginBottom:12}}>
+          <div style={{fontSize:10,color:"#a08060",marginBottom:6}}>{tx("category")}</div>
+          <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>{catList.filter(c=>c!=="全部").map(c=><button key={c} onClick={()=>setNewDish(d=>({...d,category:c}))} style={{...S.btn(newDish.category===c),padding:"4px 10px",borderRadius:14}}>{c}</button>)}</div>
+        </div>
+        <div style={{marginBottom:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+            <div style={{fontSize:10,color:"#a08060"}}>食谱内容</div>
+            <button onClick={()=>generateRecipe(newDish.name,newDish.category,text=>setNewDish(d=>({...d,recipe:text})))} disabled={generatingRecipe||!newDish.name.trim()} style={{background:generatingRecipe||!newDish.name.trim()?"#e0d5c8":"linear-gradient(135deg,#3d2c1e,#7a4f2e)",color:generatingRecipe||!newDish.name.trim()?"#a08060":"white",border:"none",borderRadius:10,padding:"5px 12px",fontSize:10,cursor:generatingRecipe||!newDish.name.trim()?"not-allowed":"pointer",fontFamily:"inherit",fontWeight:600}}>{generatingRecipe?tx("generating"):tx("aiRecipe")}</button>
+          </div>
+          {generatingRecipe?<div style={{background:"#fff8f0",borderRadius:11,padding:"16px",border:"1px solid #ede4d8",textAlign:"center"}}><div style={{fontSize:24,marginBottom:8}}>🍳</div><div style={{fontSize:11,color:"#a08060"}}>Claude 正在生成食谱…</div></div>:<textarea value={newDish.recipe} onChange={e=>setNewDish(d=>({...d,recipe:e.target.value}))} placeholder="点击右上角AI生成，或手动填写…" style={{...S.inp,resize:"none",height:newDish.recipe?140:70,lineHeight:1.7,fontSize:11}}/>}
+          {newDish.recipe&&!generatingRecipe&&<div style={{fontSize:10,color:"#a08060",marginTop:5,display:"flex",justifyContent:"space-between"}}><span>✓ 食谱已生成，可继续编辑</span><button onClick={()=>generateRecipe(newDish.name,newDish.category,text=>setNewDish(d=>({...d,recipe:text})))} style={{background:"none",border:"none",color:"#b09070",fontSize:10,cursor:"pointer",textDecoration:"underline"}}>{tx("reGen")}</button></div>}
+        </div>
+        <button onClick={()=>{if(!newDish.name.trim()||generatingRecipe)return;setCustomDishes(d=>[...d,{...newDish,id:nextId.current++,tags:["自定义"],img:"",ingredients:[],cal:parseInt(newDish.cal)||0}]);setAddingDish(false);setNewDish({name:"",category:"荤菜",emoji:"🍽️",desc:"",time:"20分钟",difficulty:"简单",recipe:"",cal:""});showToast("菜品已添加 ✓");}} style={{width:"100%",background:newDish.name.trim()&&!generatingRecipe?"#ff6b35":"#e0d5c8",color:newDish.name.trim()&&!generatingRecipe?"white":"#a08060",border:"none",borderRadius:11,padding:"12px",fontSize:13,cursor:newDish.name.trim()&&!generatingRecipe?"pointer":"not-allowed",fontFamily:"inherit",fontWeight:700}}>{generatingRecipe?tx("waitGen"):tx("confirmBtn")}</button>
+      </div></div>}
+
+      {/* Week picker */}
+      {weekDay!==null&&<div style={{position:"fixed",inset:0,background:"rgba(20,10,0,.55)",zIndex:500,display:"flex",alignItems:"flex-end"}} onClick={()=>setWeekDay(null)}><div onClick={e=>e.stopPropagation()} style={{background:"#faf5ef",borderRadius:"20px 20px 0 0",width:"100%",padding:"18px 15px 40px",animation:"slideUp .25s ease",maxHeight:"82vh",overflowY:"auto"}}>
+        <div style={{fontSize:13,fontWeight:700,marginBottom:12}}>{DAYS[weekDay]+" 选菜"}</div>
+        {allDishes.map(d=>{const sel=(weekPlan[weekDay]||[]).includes(d.id);const [g1,g2]=grad(d.category);return(<button key={d.id} onClick={()=>setWeekPlan(p=>{const n={...p};const cur=n[weekDay]||[];n[weekDay]=sel?cur.filter(x=>x!==d.id):[...cur,d.id];return n;})} style={{display:"flex",alignItems:"center",gap:9,padding:"8px 11px",border:"1.5px solid",borderColor:sel?"#3d2c1e":"#e0d5c8",borderRadius:11,background:sel?"#f5f0e8":"white",cursor:"pointer",textAlign:"left",fontFamily:"inherit",width:"100%",marginBottom:6}}><div style={{width:36,height:36,borderRadius:7,overflow:"hidden",background:"linear-gradient(135deg,"+g1+","+g2+")",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>{getPhoto(d.id)?.length>0?<img src={getPhoto(d.id).slice(-1)[0]} style={{width:"100%",height:"100%",objectFit:"contain"}} alt=""/>:d.emoji}</div><div style={{flex:1}}><div style={{fontSize:12,fontWeight:600}}>{getName(d)}</div><div style={{fontSize:10,color:"#a08060"}}>{d.category+" · "+d.time+(d.cal?" · "+d.cal+"kcal":"")}</div></div>{sel&&<span style={{fontSize:13}}>✓</span>}</button>);})}
+        <button onClick={()=>setWeekDay(null)} style={{width:"100%",background:C,color:"white",border:"none",borderRadius:11,padding:"11px",fontSize:13,cursor:"pointer",fontFamily:"inherit",fontWeight:700,marginTop:14}}>{tx("doneSelect")}</button>
+      </div></div>}
+
+      {/* HEADER */}
+      <div style={{position:"relative",overflow:"hidden",minHeight:coverPhoto?140:100}}>
+        {coverPhoto?<img src={coverPhoto} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"center top"}} alt=""/>:<div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,#3d2c1e,#7a4f2e)"}}/>}
+        <div style={{position:"absolute",inset:0,background:coverPhoto?"linear-gradient(to bottom,rgba(20,10,0,.45),rgba(20,10,0,.65))":"rgba(0,0,0,0)"}}/>
+        <div style={{position:"relative",padding:"24px 15px 14px",color:"#faf5ef"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+            <div>
+              <div style={{fontSize:10,opacity:.7,letterSpacing:1,marginBottom:2}}>{"🏠 "+(settings.kitchenTitle||"我们的小厨房")}</div>
+              <div style={{fontSize:19,fontWeight:700,textShadow:"0 1px 4px rgba(0,0,0,.4)"}}>{settings.myName+" & "+settings.bfName}</div>
+              <div style={{fontSize:10,opacity:.6,marginTop:2}}>{todayStr()}</div>
+            </div>
+            <button onClick={()=>{setEditSettings({...settings});setShowSettings(true);}} style={{background:"rgba(255,255,255,.18)",border:"none",borderRadius:13,padding:"5px 10px",color:"white",fontSize:10,cursor:"pointer",fontFamily:"inherit"}}>{"⚙️ "+tx("settings")}</button>
+          </div>
+          {monthTop.length>0&&<div style={{marginTop:10,background:"rgba(0,0,0,.25)",borderRadius:9,padding:"6px 10px",fontSize:10}}>{"🏆 "+tx("monthly")+"："+monthTop.map((x,i)=>"🥇🥈🥉"[i]+x.dish.name).join(" ")}</div>}
+          {cart.length>0&&<div style={{marginTop:6,background:"rgba(255,107,53,.3)",borderRadius:9,padding:"5px 10px",fontSize:10,display:"flex",justifyContent:"space-between"}}><span>{tx("today")+cart.map(x=>getName(x)).join("、")}</span><span style={{background:"#ff6b35",borderRadius:9,padding:"1px 8px",fontWeight:700}}>{cart.length+"道"}</span></div>}
+        </div>
+      </div>
+
+      {/* TABS */}
+      <div style={{display:"flex",background:"#e8dfd4",margin:"9px 11px",borderRadius:11,padding:3,overflowX:"auto",gap:1}}>
+        {[["menu",tx("menu")],["order",tx("order")],["week",tx("week")],["history",tx("history")],["stats",tx("stats")],["notes",tx("notes")],["random",tx("random")]].map(([k,l])=>(
+          <button key={k} onClick={()=>setTab(k)} style={{flexShrink:0,padding:"7px 9px",border:"none",borderRadius:8,background:tab===k?C:"transparent",color:tab===k?"#faf5ef":"#8a6a50",fontFamily:"inherit",fontSize:10,cursor:"pointer",fontWeight:tab===k?600:400,whiteSpace:"nowrap"}}>
+            {l+(k==="order"&&cart.length>0?"("+cart.length+")":"")}
+          </button>
+        ))}
+      </div>
+
+      {/* MENU */}
+      {tab==="menu"&&<div style={{display:"flex",height:"calc(100vh - 170px)",overflow:"hidden"}}>
+        <div style={{width:56,flexShrink:0,background:"#ede8e0",overflowY:"auto",display:"flex",flexDirection:"column"}}>
+          {catList.map(c=><button key={c} onClick={()=>setCat(c)} style={{padding:"14px 4px",border:"none",background:cat===c?"#faf5ef":"transparent",color:cat===c?C:"#9a8070",fontFamily:"inherit",fontSize:9,cursor:"pointer",fontWeight:cat===c?700:400,lineHeight:1.4,borderRight:cat===c?"3px solid "+C:"3px solid transparent",textAlign:"center"}}>{c.split("").join("\n")}</button>)}
+        </div>
+        <div style={{flex:1,overflowY:"auto",padding:"10px 10px 20px"}}>
+          <div style={{position:"relative",marginBottom:9}}><span style={{position:"absolute",left:8,top:"50%",transform:"translateY(-50%)",fontSize:11}}>🔍</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="搜索…" style={{...S.inp,paddingLeft:26,fontSize:11}}/></div>
+          <div style={{display:"flex",flexDirection:"column",gap:7}}>
+            {filtered.map(dish=>{
+              const item=inCart(dish.id),avg=avgRating(dish.id),cnt=counts[dish.id]||0,photo=getPhoto(dish.id);
+              const [g1,g2]=grad(dish.category);
+              return(<div key={dish.id} className="tap" style={{...S.card,border:item?"2px solid "+C:"2px solid transparent"}}>
+                <div style={{display:"flex",gap:0}}>
+                  <div onClick={()=>setActiveRecipe(dish)} style={{width:80,height:80,flexShrink:0,background:photo?.length>0?"#f8f4ee":"linear-gradient(135deg,"+g1+","+g2+")",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",borderRadius:"13px 0 0 13px",overflow:"hidden",position:"relative"}}>
+                    {photo?.length>0?<img src={photo[photo.length-1]} style={{width:"90%",height:"90%",objectFit:"contain"}} alt=""/>:<span style={{fontSize:34,filter:"drop-shadow(0 1px 4px rgba(0,0,0,.25))"}}>{dish.emoji}</span>}
+                    {cnt>0&&<span style={{position:"absolute",top:3,right:3,background:"#ff6b35",color:"white",borderRadius:4,padding:"0 4px",fontSize:8,fontWeight:700}}>{"×"+cnt}</span>}
+                    {(cookPhotos[dish.id]||[]).length>0&&<span style={{position:"absolute",bottom:3,right:3,background:"rgba(0,0,0,.5)",color:"white",borderRadius:4,padding:"0 4px",fontSize:8}}>{"📷"+(cookPhotos[dish.id].length)}</span>}
+                  </div>
+                  <div style={{flex:1,padding:"8px 9px",minWidth:0}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:2}}>
+                      <div onClick={()=>setActiveRecipe(dish)} style={{fontSize:12,fontWeight:700,cursor:"pointer",flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{dish.emoji+" "+getName(dish)}</div>
+                      <div style={{display:"flex",alignItems:"center",gap:4,flexShrink:0,marginLeft:4}}>
+                        {dish.cal>0&&<span style={{fontSize:8,color:"#b09070",background:"#f5ede0",borderRadius:4,padding:"1px 4px"}}>{dish.cal+"kcal"}</span>}
+                        {avg&&<span style={{fontSize:8,color:"#c8913a"}}>{"⭐"+avg}</span>}
+                      </div>
+                    </div>
+                    {editingDesc===dish.id
+                      ?<input value={editDescText} onChange={e=>setEditDescText(e.target.value)} onBlur={()=>{setCustomDescs(d=>({...d,[dish.id]:editDescText}));setEditingDesc(null);showToast("描述已保存");}} onKeyDown={e=>{if(e.key==="Enter"){setCustomDescs(d=>({...d,[dish.id]:editDescText}));setEditingDesc(null);showToast("描述已保存");}}} autoFocus style={{...S.inp,fontSize:10,padding:"3px 7px",height:24,marginBottom:5}}/>
+                      :<div onClick={e=>{e.stopPropagation();setEditingDesc(dish.id);setEditDescText(getDesc(dish));}} style={{fontSize:10,color:"#9a8070",marginBottom:5,lineHeight:1.4,cursor:"text",minHeight:14}}>{getDesc(dish)||<span style={{color:"#c0b0a0",fontStyle:"italic",fontSize:9}}>点击添加描述…</span>}</div>
+                    }
+                    <div style={{display:"flex",gap:4}}>
+                      <button onClick={e=>{e.stopPropagation();toggleCart(dish,"me");}} style={{flex:1,padding:"4px 2px",border:"none",borderRadius:6,background:item?.who==="me"?"#3d6b3d":"#e8f0e8",color:item?.who==="me"?"white":"#3d6b3d",fontSize:9,cursor:"pointer",fontFamily:"inherit",fontWeight:600}}>{item?.who==="me"?"✓":settings.myName}</button>
+                      <button onClick={e=>{e.stopPropagation();toggleCart(dish,"bf");}} style={{flex:1,padding:"4px 2px",border:"none",borderRadius:6,background:item?.who==="bf"?"#b35c00":"#fff3e0",color:item?.who==="bf"?"white":"#b35c00",fontSize:9,cursor:"pointer",fontFamily:"inherit",fontWeight:600}}>{item?.who==="bf"?"✓":settings.bfName}</button>
+                      <button onClick={e=>{e.stopPropagation();setActiveRecipe(dish);}} style={{padding:"4px 7px",border:"1.5px solid #e0d5c8",borderRadius:6,background:"#faf5ef",color:"#6b4226",fontSize:9,cursor:"pointer",fontFamily:"inherit"}}>{tx("recipe")}</button>
+                    </div>
+                  </div>
+                </div>
+              </div>);
+            })}
+          </div>
+          <button onClick={()=>setAddingDish(true)} style={{width:"100%",marginTop:10,background:"#faf5ef",border:"2px dashed #d0c4b4",borderRadius:11,padding:"10px",fontSize:11,color:"#a08060",cursor:"pointer",fontFamily:"inherit"}}>{tx("addBtn")}</button>
+        </div>
+      </div>}
+
+      {/* ORDER */}
+      {tab==="order"&&<div style={{padding:"0 11px 20px"}}>
+        {cart.length===0?<div style={{textAlign:"center",padding:"50px 20px",color:"#a08060"}}><div style={{fontSize:40,marginBottom:8}}>🥢</div><div style={{fontSize:12}}>{tx("noCart")}</div></div>:(
+          <>
+            {cart.map(item=>{const[g1,g2]=grad(item.category);return(<div key={item.id} style={{...S.card,padding:"10px 12px",display:"flex",alignItems:"center",gap:9,marginBottom:7}}><div style={{width:44,height:44,borderRadius:8,overflow:"hidden",background:"linear-gradient(135deg,"+g1+","+g2+")",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>{getPhoto(item.id)?.length>0?<img src={getPhoto(item.id).slice(-1)[0]} style={{width:"100%",height:"100%",objectFit:"contain"}} alt=""/>:item.emoji}</div><div style={{flex:1}}><div style={{fontSize:12,fontWeight:600}}>{item.emoji+" "+getName(item)}</div><div style={{fontSize:10,color:"#a08060",marginTop:1}}>{(item.who==="me"?settings.myName:settings.bfName)+" "+tx("whoOrdered")+" · "+item.time+(item.cal?" · "+item.cal+"kcal":"")}</div></div><button onClick={()=>setCart(c=>c.filter(x=>x.id!==item.id))} style={{background:"#fff0ec",border:"none",borderRadius:6,padding:"4px 8px",color:"#e65100",cursor:"pointer",fontSize:10}}>{tx("remove")}</button></div>);})}
+            {todayShop.length>0&&<div style={{...S.card,padding:"12px",marginBottom:11}}><div style={{fontSize:11,fontWeight:700,marginBottom:9}}>{"🛒 "+tx("shopList")}</div>{todayShop.map((g,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:6,paddingBottom:6,borderBottom:i<todayShop.length-1?"1px solid #f5ede0":"none"}}><span style={{fontSize:11,fontWeight:600,color:C,minWidth:60}}>{g.name}</span><span style={{fontSize:11,color:"#7a5a3a"}}>{g.amount}</span></div>)}<div style={{fontSize:9,color:"#c0a880",marginTop:6}}>{tx("filtered")}</div></div>}
+            <div style={{...S.card,padding:"10px 12px",marginBottom:11}}><div style={{fontSize:10,color:"#8a6a50",marginBottom:4}}>{tx("note")}</div><textarea value={orderNote} onChange={e=>setOrderNote(e.target.value)} placeholder="少放盐…" style={{...S.inp,resize:"none",height:44,border:"none",padding:"5px 8px"}}/></div>
+            <button onClick={submitOrder} style={{width:"100%",background:"linear-gradient(135deg,"+C+",#7a4f2e)",color:"white",border:"none",borderRadius:13,padding:"13px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",boxShadow:"0 4px 14px rgba(61,44,30,.3)"}}>{tx("confirm")+"（"+cart.length+"道）"}</button>
+          </>
+        )}
+      </div>}
+
+      {/* WEEK */}
+      {tab==="week"&&<div style={{padding:"0 11px 20px"}}>
+        <div style={{fontSize:11,color:"#a08060",marginBottom:10,textAlign:"center"}}>{tx("weekPlan")}</div>
+        {DAYS.map((day,i)=>{const dishes=(weekPlan[i]||[]).map(id=>allDishes.find(d=>d.id===id)).filter(Boolean);const totalCal=dishes.reduce((s,d)=>s+(d.cal||0),0);return(<div key={i} style={{...S.card,marginBottom:8,padding:"11px 12px"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:dishes.length>0?8:0}}><div><span style={{fontSize:12,fontWeight:700}}>{day}</span>{totalCal>0&&<span style={{fontSize:9,color:"#a08060",marginLeft:8}}>{"约"+totalCal+"kcal"}</span>}</div><button onClick={()=>setWeekDay(i)} style={{...S.btn(false),padding:"4px 9px",fontSize:9}}>{"＋ "+tx("selectDish")}</button></div>{dishes.length>0&&<div style={{display:"flex",gap:5,flexWrap:"wrap"}}>{dishes.map(d=>{const[g1,g2]=grad(d.category);return(<div key={d.id} style={{display:"flex",alignItems:"center",gap:4,background:"#faf5ef",borderRadius:8,padding:"3px 7px",border:"1px solid #e0d5c8"}}><div style={{width:18,height:18,borderRadius:4,overflow:"hidden",background:"linear-gradient(135deg,"+g1+","+g2+")",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10}}>{getPhoto(d.id)?.length>0?<img src={getPhoto(d.id).slice(-1)[0]} style={{width:"100%",height:"100%",objectFit:"contain"}} alt=""/>:d.emoji}</div><span style={{fontSize:10}}>{getName(d)}</span>{d.cal>0&&<span style={{fontSize:9,color:"#c0a880"}}>{d.cal}</span>}<button onClick={()=>setWeekPlan(p=>({...p,[i]:(p[i]||[]).filter(x=>x!==d.id)}))} style={{background:"none",border:"none",color:"#c0a080",cursor:"pointer",fontSize:10,padding:0,marginLeft:1}}>×</button></div>);})}</div>}{dishes.length===0&&<div style={{fontSize:10,color:"#c0a080"}}>{tx("notArranged")}</div>}</div>);})}
+        {weekDishes.length>0&&<div style={{...S.card,padding:"14px",marginTop:4}}><div style={{fontSize:12,fontWeight:700,marginBottom:2}}>{"🛒 "+tx("weekShop")}</div><div style={{fontSize:10,color:"#a08060",marginBottom:10}}>{weekDishes.length+"道菜 · "+tx("allIngr")}</div>{weekShop.map((g,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:7,paddingBottom:7,borderBottom:i<weekShop.length-1?"1px solid #f0e8de":"none"}}><span style={{fontSize:11,fontWeight:600,color:C,minWidth:70}}>{g.name}</span><span style={{fontSize:11,color:"#7a5a3a"}}>{g.amount}</span></div>)}<div style={{marginTop:8,fontSize:9,color:"#a08060",textAlign:"center"}}>{tx("storeTip")}</div></div>}
+      </div>}
+
+      {/* HISTORY */}
+      {tab==="history"&&<div style={{padding:"0 11px 20px"}}>
+        {orders.length===0?<div style={{textAlign:"center",padding:"50px 20px",color:"#a08060"}}><div style={{fontSize:40,marginBottom:8}}>📓</div><div style={{fontSize:11}}>{tx("noOrders")}</div></div>:orders.map(order=>(
+          <div key={order.id} style={{...S.card,padding:"12px",marginBottom:11}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:9}}>
+              <div style={{fontSize:10,color:"#a08060"}}>{"📅 "+order.date}</div>
+              <button onClick={()=>setCancelOrderId(order.id)} style={{background:"#fff0ec",border:"none",borderRadius:7,padding:"3px 9px",color:"#e65100",cursor:"pointer",fontSize:9}}>{tx("cancel")}</button>
+            </div>
+            {["me","bf"].map(who=>{const items=order.items.filter(x=>x.who===who);if(!items.length)return null;return(<div key={who} style={{marginBottom:9}}><div style={{fontSize:10,fontWeight:600,color:who==="me"?"#3d6b3d":"#b35c00",marginBottom:5}}>{(who==="me"?settings.myName:settings.bfName)+" "+tx("whoOrdered")}</div><div style={{display:"flex",flexWrap:"wrap",gap:5}}>{items.map(d=>{const[g1,g2]=grad(d.category);return(<div key={d.id} style={{display:"flex",alignItems:"center",gap:4,background:who==="me"?"#f0f7f0":"#fff8f0",borderRadius:8,padding:"3px 8px",border:"1px solid "+(who==="me"?"#d4e8d4":"#ffe0b2")}}><div style={{width:18,height:18,borderRadius:4,overflow:"hidden",background:"linear-gradient(135deg,"+g1+","+g2+")",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9}}>{getPhoto(d.id)?.length>0?<img src={getPhoto(d.id).slice(-1)[0]} style={{width:"100%",height:"100%",objectFit:"contain"}} alt=""/>:d.emoji}</div><span style={{fontSize:11}}>{d.name}</span></div>);})}</div></div>);})}
+            <div style={{borderTop:"1px solid #f0e8de",paddingTop:8}}><div style={{fontSize:9,color:"#a08060",marginBottom:5}}>{tx("rateToday")}</div>{order.items.map(d=>{const avg=avgRating(d.id);return(<div key={d.id} style={{display:"flex",alignItems:"center",gap:5,marginBottom:4}}><span style={{fontSize:11,flex:1}}>{d.emoji+" "+d.name}</span><div style={{display:"flex",gap:1}}>{STARS.map(s=><button key={s} onClick={()=>rateDish(d.id,s)} style={{background:"none",border:"none",fontSize:12,cursor:"pointer",padding:0}}>{s<=(parseFloat(avg)||0)?"⭐":"☆"}</button>)}</div>{avg&&<span style={{fontSize:9,color:"#c8913a",width:22,textAlign:"right",fontWeight:600}}>{avg}</span>}</div>);})}</div>
+            {order.note&&<div style={{fontSize:10,color:"#8a6a50",marginTop:6}}>{"💬 "+order.note}</div>}
+          </div>
+        ))}
+      </div>}
+
+      {/* STATS */}
+      {tab==="stats"&&<div style={{padding:"0 11px 20px"}}>
+        {/* Who filter */}
+        <div style={{display:"flex",gap:6,marginBottom:11}}>
+          {[["all",tx("allStats")],["me",settings.myName],["bf",settings.bfName]].map(([k,l])=><button key={k} onClick={()=>setStatWho(k)} style={{...S.btn(statWho===k),flex:1,textAlign:"center"}}>{l}</button>)}
+        </div>
+        {monthTop.length>0&&<div style={{...S.card,padding:"12px",marginBottom:11}}><div style={{fontSize:11,fontWeight:700,marginBottom:9}}>{"🏆 "+tx("monthFav")}</div>{monthTop.map((x,i)=>{const[g1,g2]=grad(x.dish.category);return(<div key={x.dish.id} style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}><span style={{fontSize:16}}>{"🥇🥈🥉"[i]}</span><div style={{width:28,height:28,borderRadius:7,overflow:"hidden",background:"linear-gradient(135deg,"+g1+","+g2+")",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14}}>{getPhoto(x.dish.id)?.length>0?<img src={getPhoto(x.dish.id).slice(-1)[0]} style={{width:"100%",height:"100%",objectFit:"contain"}} alt=""/>:x.dish.emoji}</div><div style={{flex:1}}><div style={{fontSize:11,fontWeight:600}}>{x.dish.name}</div><div style={{fontSize:9,color:"#a08060"}}>{tx("monthly")+" "+x.cnt+" "+tx("times")}</div></div></div>);})}</div>}
+        <div style={{display:"flex",gap:7,marginBottom:11}}>{[["count",tx("sortCount")],["rating",tx("sortRating")]].map(([k,l])=><button key={k} onClick={()=>setStatSort(k)} style={{...S.btn(statSort===k),flex:1,padding:"8px",textAlign:"center"}}>{l}</button>)}</div>
+        {sortedStatDishes.length===0?<div style={{textAlign:"center",padding:"40px 20px",color:"#a08060"}}><div style={{fontSize:36,marginBottom:8}}>📊</div><div style={{fontSize:11}}>{tx("noData")}</div></div>:sortedStatDishes.map((d,i)=>{
+          const cnt=getStatCount(d),avg=avgRating(d.id),maxCnt=Math.max(...sortedStatDishes.map(x=>getStatCount(x)),1);
+          const[g1,g2]=grad(d.category);
+          return(<div key={d.id} style={{...S.card,padding:"10px 12px",marginBottom:7,display:"flex",alignItems:"center",gap:9}}>
+            <div style={{width:38,height:38,borderRadius:8,overflow:"hidden",background:"linear-gradient(135deg,"+g1+","+g2+")",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}}>{getPhoto(d.id)?.length>0?<img src={getPhoto(d.id).slice(-1)[0]} style={{width:"100%",height:"100%",objectFit:"contain"}} alt=""/>:d.emoji}</div>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+                <div style={{fontSize:11,fontWeight:600}}>{d.emoji+" "+d.name}</div>
+                <div style={{fontSize:9,color:"#a08060",flexShrink:0,marginLeft:5}}>{cnt>0?<span style={{marginRight:5}}>{"🔥×"+cnt}</span>:null}{avg?<span>{"⭐"+avg}</span>:null}</div>
+              </div>
+              {cnt>0&&<div style={{height:4,background:"#f0e8de",borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:(cnt/maxCnt*100)+"%",background:i===0?"#ff6b35":i===1?"#e8973a":"#c8b08a",borderRadius:3}}/></div>}
+            </div>
+            <div style={{fontSize:14,flexShrink:0}}>{"🥇🥈🥉"[i]||""}</div>
+          </div>);
+        })}
+      </div>}
+
+      {/* NOTES */}
+      {tab==="notes"&&<div style={{padding:"0 11px 20px"}}>
+        <div style={{...S.card,padding:"12px",marginBottom:11}}>
+          <div style={{fontSize:11,fontWeight:700,marginBottom:9}}>{"💌 "+tx("sendNote")}</div>
+          <div style={{display:"flex",gap:6,marginBottom:8}}><button onClick={()=>setNoteWho("me")} style={{...S.btn(noteWho==="me","#3d6b3d"),flex:1,textAlign:"center"}}>{settings.myName}</button><button onClick={()=>setNoteWho("bf")} style={{...S.btn(noteWho==="bf","#b35c00"),flex:1,textAlign:"center"}}>{settings.bfName}</button></div>
+          <textarea value={noteInput} onChange={e=>setNoteInput(e.target.value)} placeholder={tx("addNote")} style={{...S.inp,resize:"none",height:64,lineHeight:1.6}}/>
+          <button onClick={()=>{if(!noteInput.trim())return;setNotesMsgs(n=>[{id:Date.now(),who:noteWho,text:noteInput,date:todayStr()},...n]);setNoteInput("");showToast("便签已发送 💌");}} style={{width:"100%",background:noteWho==="me"?"#3d6b3d":"#b35c00",color:"white",border:"none",borderRadius:10,padding:"10px",fontSize:12,cursor:"pointer",fontFamily:"inherit",fontWeight:600,marginTop:8}}>{tx("sendNote")}</button>
+        </div>
+        {notesMsgs.length===0?<div style={{textAlign:"center",padding:"30px 20px",color:"#a08060"}}><div style={{fontSize:32,marginBottom:6}}>💌</div><div style={{fontSize:11}}>{tx("noNotes")}</div></div>:notesMsgs.map(n=>(<div key={n.id} style={{...S.card,padding:"11px 13px",marginBottom:8,borderLeft:"3px solid "+(n.who==="me"?"#3d6b3d":"#b35c00")}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}><span style={{fontSize:11,fontWeight:600,color:n.who==="me"?"#3d6b3d":"#b35c00"}}>{n.who==="me"?settings.myName:settings.bfName}</span><span style={{fontSize:9,color:"#c0a080"}}>{n.date}</span></div><div style={{fontSize:12,lineHeight:1.6}}>{n.text}</div><button onClick={()=>setNotesMsgs(ns=>ns.filter(x=>x.id!==n.id))} style={{background:"none",border:"none",color:"#c0a080",cursor:"pointer",fontSize:10,marginTop:5,padding:0}}>删除</button></div>))}
+      </div>}
+
+      {/* RANDOM */}
+      {tab==="random"&&<div style={{padding:"0 11px 20px"}}>
+        <div style={{fontSize:11,color:"#a08060",marginBottom:14,textAlign:"center"}}>今天吃什么？让命运决定 🎲</div>
+        <button onClick={pickRandom} style={{width:"100%",background:"linear-gradient(135deg,#ff6b35,#e8973a)",color:"white",border:"none",borderRadius:14,padding:"15px",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit",boxShadow:"0 4px 16px rgba(255,107,53,.3)",marginBottom:14}}>{tx("randomBtn")}</button>
+        {randomResult&&<>{[["荤菜",randomResult.meat],["素菜",randomResult.veg],["汤羹",randomResult.soup]].map(([label,dish])=>dish&&(<div key={label} style={{...S.card,padding:"11px 12px",display:"flex",alignItems:"center",gap:9,marginBottom:8}}><div style={{width:52,height:52,borderRadius:9,overflow:"hidden",background:"linear-gradient(135deg,"+grad(dish.category)[0]+","+grad(dish.category)[1]+")",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26}}>{getPhoto(dish.id)?.length>0?<img src={getPhoto(dish.id).slice(-1)[0]} style={{width:"100%",height:"100%",objectFit:"contain"}} alt=""/>:dish.emoji}</div><div style={{flex:1}}><div style={{fontSize:9,color:"#a08060",marginBottom:2}}>{label}</div><div style={{fontSize:13,fontWeight:700}}>{dish.emoji+" "+dish.name}</div><div style={{fontSize:10,color:"#8a6a50",marginTop:1}}>{dish.time+(dish.cal?" · "+dish.cal+"kcal":"")}</div></div><button onClick={()=>toggleCart(dish,"me")} style={{...S.btn(!!inCart(dish.id)),padding:"6px 9px",fontSize:10}}>{inCart(dish.id)?"✓":tx("join")}</button></div>))}<button onClick={pickRandom} style={{...S.btn(false),width:"100%",padding:"10px",marginTop:4,fontSize:11,textAlign:"center"}}>{tx("shuffle")}</button></>}
+      </div>}
+
+      <div style={{height:36}}/>
+    </div>
+  );
+}
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
